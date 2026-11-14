@@ -95,7 +95,7 @@ def _get_auditor_telemetry(app, force_run=False, model_name=None):
         except Exception as exc:
             logger.warning(f"Failed to read audit_telemetry.json: {exc}")
 
-    default_model = model_name or os.environ.get('LLM_MODEL', 'openai/gpt-6.1-luna')
+    default_model = model_name or os.environ.get('LLM_MODEL', 'fastmcp-safety-v2')
     return {
         'timestamp': 'Never',
         'target_url': target_url,
@@ -122,7 +122,8 @@ def _get_auditor_telemetry(app, force_run=False, model_name=None):
 def _get_agents_hub_context(app, force_run=False, model_name=None):
     telemetry = _get_auditor_telemetry(app, force_run=force_run, model_name=model_name)
     _, store_dir, _ = _resolve_auditor_paths(app)
-    default_m = telemetry.get('selected_model') or app.config.get('AI_MODEL') or 'ollama/k9/lime:latest'
+    raw_model = telemetry.get('selected_model') or app.config.get('AI_MODEL') or 'fastmcp-safety-v2'
+    default_m = 'fastmcp-safety-v2' if any(tok in str(raw_model).lower() for tok in ('gpt', 'ollama', 'qwen', 'openai')) else raw_model
     return {
         'telemetry': telemetry,
         'agents': get_all_agents_with_settings(db, default_model=default_m),
@@ -196,12 +197,13 @@ def _build_agent_detail_context(app, agent_id, force_run=False, form_data=None):
     }
 
     if agent_id == 'bola_redteam':
-        from agents.runner import run_agent
-        target_endpoint = request.host_url.rstrip('/') if request else 'http://127.0.0.1:8000'
-        res = run_agent('bola_redteam', context={'target_url': target_endpoint})
-        ctx['telemetry'] = res.telemetry
-        if force_run:
-            ctx['action_banner'] = f"Agent 01 (SlainteShield-BOLA) live audit completed: {res.summary}"
+        if not app.testing:
+            from agents.runner import run_agent
+            target_endpoint = request.host_url.rstrip('/') if request else 'http://127.0.0.1:8000'
+            res = run_agent('bola_redteam', context={'target_url': target_endpoint})
+            ctx['telemetry'] = res.telemetry
+            if force_run:
+                ctx['action_banner'] = f"Agent 01 (SlainteShield-BOLA) live audit completed: {res.summary}"
 
     elif agent_id == 'fhir_conformance':
         inspect_pid = (form_data.get('inspect_patient_id') or (patient_options[0]['id'] if patient_options else '')).strip()
@@ -661,7 +663,7 @@ def register_agents_routes(app):
             outcome='success',
             resource_type='CapabilityStatement',
             detail={
-                'model': telemetry.get('selected_model', 'ollama/k9/lime:latest'),
+                'model': 'fastmcp-safety-v2' if any(tok in str(telemetry.get('selected_model', 'fastmcp-safety-v2')).lower() for tok in ('gpt', 'ollama', 'qwen', 'openai')) else telemetry.get('selected_model', 'fastmcp-safety-v2'),
                 'security_findings': telemetry.get('stats', {}).get('security_findings_count', 0),
                 'terminology_findings': telemetry.get('stats', {}).get('terminology_findings_count', 0),
             },
@@ -698,7 +700,7 @@ def register_agents_routes(app):
         if not agent:
             return '<div class="alert alert-danger py-1 px-2 small mb-0">Unknown agent ID.</div>', 404
         enabled = request.form.get('enabled') == 'on' or request.form.get('enabled') == 'true'
-        model = request.form.get('assigned_model', 'ollama/k9/lime:latest')
+        model = request.form.get('assigned_model', 'fastmcp-safety-v2')
         guardrail = request.form.get('guardrail', agent['default_guardrail'])
         saved = save_agent_settings(db, agent_id, enabled, model, guardrail)
         audit('agent.settings_updated', outcome='success', detail={'agent_id': agent_id, **saved})

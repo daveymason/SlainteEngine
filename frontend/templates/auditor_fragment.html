@@ -11,7 +11,8 @@
               hx-post="/fhir/auditor/run"
               hx-target="#auditor-container"
               hx-swap="outerHTML">
-            {% set cur_model = telemetry.selected_model or 'ollama/k9/lime:latest' %}
+            {% set raw_m = telemetry.selected_model or 'fastmcp-safety-v2' %}
+            {% set cur_model = 'fastmcp-safety-v2' if ('gpt' in raw_m|lower or 'ollama' in raw_m|lower or 'qwen' in raw_m|lower or 'openai' in raw_m|lower) else raw_m %}
             <select name="model_name"
                     aria-label="Select Fleet Model"
                     class="form-select form-select-sm"

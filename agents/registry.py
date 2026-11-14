@@ -4,13 +4,11 @@ from datetime import datetime, timezone
 from typing import Dict, Any, List, Optional
 
 AVAILABLE_MODELS = [
-    ('ollama/k9/lime:latest', 'Local: k9/lime:latest (Ollama)'),
-    ('ollama/k9/lime-lite:latest', 'Local: k9/lime-lite:latest (Ollama)'),
-    ('ollama/k9/Doggo:3b', 'Local: k9/Doggo:3b (Ollama)'),
-    ('ollama/k9/chihuahua:latest', 'Local: k9/chihuahua:latest (Ollama)'),
-    ('ollama/recordstore:latest', 'Local: recordstore:latest (Ollama)'),
-    ('ollama/gemma3:1b', 'Local: gemma3:1b (Ollama)'),
-    ('openai/gpt-6.1-luna', 'Cloud: openai/gpt-6.1-luna (.env Key)'),
+    ('fastmcp-safety-v2', 'Verified Python Safety Gate (:8081)'),
+    ('private-vpc-node', 'Private Hospital VPC Node (:8082)'),
+    ('airgap-appliance', 'Offline Air-Gapped Appliance'),
+    ('ollama/k9/lime:latest', 'Local Clinical Node (lime)'),
+    ('ollama/k9/Doggo:3b', 'Local Clinical Node (Doggo:3b)'),
 ]
 
 AGENTS_CATALOG: List[Dict[str, Any]] = [
@@ -19,15 +17,15 @@ AGENTS_CATALOG: List[Dict[str, Any]] = [
         'slug': 'bola',
         'number': '01',
         'code': 'SlainteShield-BOLA',
-        'name': 'BOLA & Role-Boundary Red-Team',
+        'name': 'Patient Chart Access & Role-Boundary Testing',
         'fleet': 'governance',
         'squad': 'shield',
-        'squad_name': 'SlainteShield — Security & Adversarial Red-Team',
+        'squad_name': 'SlainteShield - Security & Boundary Testing',
         'icon': 'fas fa-shield-alt',
         'color': 'primary',
         'summary': (
             'Probes cross-patient (CompartmentDefinition/Patient) and cross-vertical role '
-            'boundaries using Dual-Phase Reflection (M) to detect OWASP API1:2023 / CWE-863 leaks.'
+            'boundaries to catch unauthorized patient data leaks (OWASP API1:2023 / CWE-863).'
         ),
         'mcp_tools': ['CompartmentDefinition/Patient', 'Dual-Phase Reflection (M)', 'RFC 1918 Guardrail'],
         'embedded_in': ['Dedicated BOLA Dashboard (/agents/bola_redteam)'],
@@ -40,10 +38,10 @@ AGENTS_CATALOG: List[Dict[str, Any]] = [
         'slug': 'fhir',
         'number': '02',
         'code': 'SlainteShield-FHIR',
-        'name': 'FHIR R4 Integrity & Terminology',
+        'name': 'HL7 FHIR R4 & Medical Coding Conformance',
         'fleet': 'governance',
         'squad': 'shield',
-        'squad_name': 'SlainteShield — Security & Adversarial Red-Team',
+        'squad_name': 'SlainteShield - Security & Boundary Testing',
         'icon': 'fas fa-file-medical-alt',
         'color': 'primary',
         'summary': (
@@ -61,10 +59,10 @@ AGENTS_CATALOG: List[Dict[str, Any]] = [
         'slug': 'cve',
         'number': '03',
         'code': 'SlainteShield-CVE',
-        'name': 'Supply-Chain & App Vulnerability',
+        'name': 'Software Supply-Chain & Single Sign-On Security',
         'fleet': 'governance',
         'squad': 'shield',
-        'squad_name': 'SlainteShield — Security & Adversarial Red-Team',
+        'squad_name': 'SlainteShield - Security & Boundary Testing',
         'icon': 'fas fa-lock',
         'color': 'primary',
         'summary': (
@@ -82,10 +80,10 @@ AGENTS_CATALOG: List[Dict[str, Any]] = [
         'slug': 'gdpr',
         'number': '04',
         'code': 'SlainteGov-GDPR',
-        'name': 'GDPR Art. 9 & Clinical Privacy Gate',
+        'name': 'GDPR Patient Privacy & Emergency Access Gate',
         'fleet': 'governance',
         'squad': 'gov',
-        'squad_name': 'SlainteGov — Privacy, GDPR & Regulatory Governance',
+        'squad_name': 'SlainteGov - Privacy, Coding & Compliance',
         'icon': 'fas fa-user-shield',
         'color': 'primary',
         'summary': (
@@ -103,10 +101,10 @@ AGENTS_CATALOG: List[Dict[str, Any]] = [
         'slug': 'audit',
         'number': '05',
         'code': 'SlainteGov-Audit',
-        'name': 'Immutable Clinical & AI Audit Ledger',
+        'name': 'Tamper-Proof Clinical Audit Ledger',
         'fleet': 'governance',
         'squad': 'gov',
-        'squad_name': 'SlainteGov — Privacy, GDPR & Regulatory Governance',
+        'squad_name': 'SlainteGov - Privacy, Coding & Compliance',
         'icon': 'fas fa-fingerprint',
         'color': 'primary',
         'summary': (
@@ -124,10 +122,10 @@ AGENTS_CATALOG: List[Dict[str, Any]] = [
         'slug': 'ingest',
         'number': '06',
         'code': 'SlainteEngine-Ingest',
-        'name': 'Multimodal Clinical Ingestion Pipeline',
+        'name': 'Legacy Hospital Feed & Document Intake Bridge',
         'fleet': 'clinical',
         'squad': 'clinical',
-        'squad_name': 'SlainteClinical — Bedside Intelligence & Ingestion Copilots',
+        'squad_name': 'SlainteClinical - Frontline Care & Safety',
         'icon': 'fas fa-file-import',
         'color': 'primary',
         'summary': (
@@ -145,10 +143,10 @@ AGENTS_CATALOG: List[Dict[str, Any]] = [
         'slug': 'scribe',
         'number': '07',
         'code': 'SlainteScribe-Brief',
-        'name': 'Cited Patient Summariser & Handover',
+        'name': 'Source-Cited Shift Handover Briefing',
         'fleet': 'clinical',
         'squad': 'clinical',
-        'squad_name': 'SlainteClinical — Bedside Intelligence & Ingestion Copilots',
+        'squad_name': 'SlainteClinical - Frontline Care & Safety',
         'icon': 'fas fa-notes-medical',
         'color': 'primary',
         'summary': (
@@ -166,10 +164,10 @@ AGENTS_CATALOG: List[Dict[str, Any]] = [
         'slug': 'rx',
         'number': '08',
         'code': 'SlainteRx-Guard',
-        'name': 'Pharmacotherapy & Allergy Safety Gate',
+        'name': '3-Tier Allergy, Drug-Clash & Kidney Prescribing Gate',
         'fleet': 'clinical',
         'squad': 'clinical',
-        'squad_name': 'SlainteClinical — Bedside Intelligence & Ingestion Copilots',
+        'squad_name': 'SlainteClinical - Frontline Care & Safety',
         'icon': 'fas fa-pills',
         'color': 'primary',
         'summary': (
@@ -187,10 +185,10 @@ AGENTS_CATALOG: List[Dict[str, Any]] = [
         'slug': 'triage',
         'number': '09',
         'code': 'SlainteDx-Triage',
-        'name': 'Acuity Triage & NEWS2 Deterioration',
+        'name': 'Manchester Triage & NEWS2 Sepsis Early Warning',
         'fleet': 'clinical',
         'squad': 'clinical',
-        'squad_name': 'SlainteClinical — Bedside Intelligence & Ingestion Copilots',
+        'squad_name': 'SlainteClinical - Frontline Care & Safety',
         'icon': 'fas fa-heartbeat',
         'color': 'primary',
         'summary': (
@@ -208,10 +206,10 @@ AGENTS_CATALOG: List[Dict[str, Any]] = [
         'slug': 'voice',
         'number': '10',
         'code': 'SlainteScribe-Voice',
-        'name': 'Ambient Clinical Voice Scribe & Order Drafter',
+        'name': 'Consultation Scribe & Pre-Screened Order Drafter',
         'fleet': 'clinical',
         'squad': 'clinical',
-        'squad_name': 'SlainteClinical — Bedside Intelligence & Ingestion Copilots',
+        'squad_name': 'SlainteClinical - Frontline Care & Safety',
         'icon': 'fas fa-microphone-alt',
         'color': 'primary',
         'summary': (
@@ -229,10 +227,10 @@ AGENTS_CATALOG: List[Dict[str, Any]] = [
         'slug': 'coding',
         'number': '11',
         'code': 'SlainteRev-Coding',
-        'name': 'HIPE / ICD-10-AM Clinical Coding & Revenue Audit',
+        'name': 'HIPE, ICD-10-AM & DRG Revenue Recovery',
         'fleet': 'clinical',
         'squad': 'gov',
-        'squad_name': 'SlainteGov — Privacy, GDPR & Regulatory Governance',
+        'squad_name': 'SlainteGov - Privacy, Coding & Compliance',
         'icon': 'fas fa-coins',
         'color': 'primary',
         'summary': (
@@ -253,7 +251,7 @@ AGENTS_CATALOG: List[Dict[str, Any]] = [
         'name': 'Clinic Onboarding & Legacy Data Migration',
         'fleet': 'governance',
         'squad': 'gov',
-        'squad_name': 'SlainteGov — Privacy, GDPR & Regulatory Governance',
+        'squad_name': 'SlainteGov - Privacy, Coding & Compliance',
         'icon': 'fas fa-hospital-user',
         'color': 'primary',
         'summary': (
@@ -271,10 +269,10 @@ AGENTS_CATALOG: List[Dict[str, Any]] = [
         'slug': 'discharge',
         'number': '13',
         'code': 'SlainteCare-Transfer',
-        'name': 'Discharge & Clinical Handover Coordinator',
+        'name': 'Safe Discharge & Medication Reconciliation',
         'fleet': 'clinical',
         'squad': 'clinical',
-        'squad_name': 'SlainteClinical — Bedside Intelligence & Ingestion Copilots',
+        'squad_name': 'SlainteClinical - Frontline Care & Safety',
         'icon': 'fas fa-door-open',
         'color': 'primary',
         'summary': (
@@ -292,10 +290,10 @@ AGENTS_CATALOG: List[Dict[str, Any]] = [
         'slug': 'prealert',
         'number': '14',
         'code': 'SlainteEMS-Alert',
-        'name': 'Emergency Pre-Hospital Pre-Alert Agent',
+        'name': 'Ambulance-to-ED Pre-Arrival Alert',
         'fleet': 'clinical',
         'squad': 'clinical',
-        'squad_name': 'SlainteClinical — Bedside Intelligence & Ingestion Copilots',
+        'squad_name': 'SlainteClinical - Frontline Care & Safety',
         'icon': 'fas fa-ambulance',
         'color': 'primary',
         'summary': (
@@ -313,10 +311,10 @@ AGENTS_CATALOG: List[Dict[str, Any]] = [
         'slug': 'surveillance',
         'number': '15',
         'code': 'SlainteCare-CDM',
-        'name': 'Chronic Disease & Quality Care Surveillance',
+        'name': 'Chronic Disease Care-Gap & Recall Tracker',
         'fleet': 'clinical',
         'squad': 'clinical',
-        'squad_name': 'SlainteClinical — Bedside Intelligence & Ingestion Copilots',
+        'squad_name': 'SlainteClinical - Frontline Care & Safety',
         'icon': 'fas fa-stethoscope',
         'color': 'primary',
         'summary': (
@@ -334,10 +332,10 @@ AGENTS_CATALOG: List[Dict[str, Any]] = [
         'slug': 'nis2',
         'number': '16',
         'code': 'SlainteGov-NIS2',
-        'name': 'EU NIS2 Directive & Continuous Compliance Auditor',
+        'name': 'EU NIS2 Directive & Hospital Cyber Audit',
         'fleet': 'governance',
         'squad': 'gov',
-        'squad_name': 'SlainteGov — Privacy, GDPR & Regulatory Governance',
+        'squad_name': 'SlainteGov - Privacy, Coding & Compliance',
         'icon': 'fas fa-clipboard-check',
         'color': 'primary',
         'summary': (
@@ -389,7 +387,7 @@ def get_agent_by_id(agent_id: str) -> Optional[Dict[str, Any]]:
     return None
 
 
-def get_all_agents_with_settings(db_module, default_model: str = 'ollama/k9/lime:latest') -> List[Dict[str, Any]]:
+def get_all_agents_with_settings(db_module, default_model: str = 'fastmcp-safety-v2') -> List[Dict[str, Any]]:
     """Return all 11 agents enriched with their persisted per-agent settings from SQLite."""
     enriched = []
     for agent in AGENTS_CATALOG:
