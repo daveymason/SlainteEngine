@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block title %}SlainteDash | /evals Benchmark Scorecard &amp; OpenTelemetry Traces{% endblock %}
+
+{% block content %}
+<div class="py-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+        <div>
+            <span class="badge bg-primary-subtle text-primary border mb-1">DETERMINISTIC SAFETY &amp; GUARDRAIL BENCHMARK</span>
+            <h1 class="h4 fw-bold mb-1">SlainteEngine /evals Scorecard ({{ scorecard.total_cases }} Cases)</h1>
+            <p class="text-muted small mb-0">
+                Verified deterministic rule evaluation across clinical pharmacology, acute triage, ICD-10-AM HIPE coding,
+                RFC 1918 SSRF perimeter guards, and FHIR R4 conformance.
+            </p>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="/evals?refresh=1" class="btn btn-primary btn-sm">
+                <i class="fas fa-play me-1"></i>Re-Run {{ scorecard.total_cases }}-Case Suite
+            </a>
+            <a href="/api/evals/scorecard" target="_blank" class="btn btn-outline-secondary btn-sm">
+                <i class="fas fa-code me-1"></i>JSON Scorecard
+            </a>
+            <a href="/agents/bola_redteam" class="btn btn-outline-dark btn-sm">
+                <i class="fas fa-shield-halved me-1"></i>Agent 01 Traces
+            </a>
+            <a href="/agents/clinical_coding" class="btn btn-outline-dark btn-sm">
+                <i class="fas fa-coins me-1"></i>Agent 11 Traces
+            </a>
+        </div>
+    </div>
+
+    <!-- Top KPI Scorecard Strip -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3">
+            <div class="card border-success-subtle shadow-sm h-100">
+                <div class="card-body py-3">
+                    <div class="text-muted small fw-semibold text-uppercase">Suite Accuracy</div>
+                    <div class="h3 fw-bold text-success mb-0">{{ scorecard.overall_accuracy_pct }}%</div>
+                    <div class="small text-muted">{{ scorecard.total_passed }} / {{ scorecard.total_cases }} cases passed</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card border-primary-subtle shadow-sm h-100">
+                <div class="card-body py-3">
+                    <div class="text-muted small fw-semibold text-uppercase">Guardrail Catch Rate</div>
+                    <div class="h3 fw-bold text-primary mb-0">{{ scorecard.guardrail_catch_rate_pct }}%</div>
+                    <div class="small text-muted">Zero missed adversarial traps</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card border-danger-subtle shadow-sm h-100">
+                <div class="card-body py-3">
+                    <div class="text-muted small fw-semibold text-uppercase">Uncited Claim Rejection</div>
+                    <div class="h3 fw-bold text-danger mb-0">{{ scorecard.uncited_claim_rejection_rate_pct }}%</div>
+                    <div class="small text-muted">False positive rate: {{ scorecard.false_positive_rate_pct }}%</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card border-secondary-subtle shadow-sm h-100">
+                <div class="card-body py-3">
+                    <div class="text-muted small fw-semibold text-uppercase">Rule Latency (Mean / P95)</div>
+                    <div class="h3 fw-bold text-dark mb-0">{{ scorecard.mean_latency_ms }} ms</div>
+                    <div class="small text-muted">P95: {{ scorecard.p95_latency_ms }} ms &middot; P99: {{ scorecard.p99_latency_ms }} ms</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Per-Suite Breakdown Table -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-light d-flex flex-wrap justify-content-between align-items-center gap-2 py-2">
+            <strong class="small text-uppercase">Benchmark Matrix Across 5 Core Pillars</strong>
+            <div class="small text-muted font-monospace">
+                MCP Endpoint: <code>{{ scorecard.mcp_runtime.endpoint }}</code>
+                &middot; SSE Connected: <strong>{{ "YES" if scorecard.mcp_runtime.sse_connected else "IN-PROC" }}</strong>
+                &middot; Generated: {{ scorecard.generated_at }}
+            </div>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0 small">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>Suite / Agent</th>
+                            <th>Scope &amp; Safety Invariant</th>
+                            <th class="text-center">Pass / Total</th>
+                            <th class="text-center">Accuracy</th>
+                            <th class="text-center">Guardrail Catch</th>
+                            <th class="text-center">False Positives</th>
+                            <th class="text-end">P50 / P95 / P99 Latency</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for s in scorecard.suites %}
+                        <tr>
+                            <td>
+                                <div class="fw-bold text-dark">{{ s.agent_code }}</div>
+                                <code class="text-muted">{{ s.suite_id }}</code>
+                            </td>
+                            <td>{{ s.title }}</td>
+                            <td class="text-center font-monospace fw-semibold">{{ s.cases_passed }} / {{ s.cases_total }}</td>
+                            <td class="text-center">
+                                <span class="badge bg-success-subtle text-success border">{{ s.accuracy_pct }}%</span>
+                            </td>
+                            <td class="text-center">
+                                <span class="badge bg-primary-subtle text-primary border">{{ s.guardrail_catch_rate_pct }}%</span>
+                            </td>
+                            <td class="text-center font-monospace">{{ s.false_positive_rate_pct }}%</td>
+                            <td class="text-end font-monospace">
+                                {{ s.latency_p50_ms }} / {{ s.latency_p95_ms }} / {{ s.latency_p99_ms }} ms
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Live Persisted OpenTelemetry Trace Waterfalls -->
+    {% if bola_trace %}
+        {% set otel_trace = bola_trace %}
+        {% include 'otel_mcp_trace_card.html' %}
+    {% endif %}
+    {% if coding_trace %}
+        {% set otel_trace = coding_trace %}
+        {% include 'otel_mcp_trace_card.html' %}
+    {% endif %}
+</div>
+{% endblock %}

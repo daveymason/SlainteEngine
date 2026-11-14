@@ -12,25 +12,95 @@ import os
 import sys
 import logging
 from typing import Dict, Any, Optional, Union, List
-from fastmcp import FastMCP
 
-from .extract_engine import extract_vitals_and_symptoms
-from .clinical_rules import (
-    calculate_mts_category as _calc_mts,
-    get_mts_details,
-    calculate_news2_score as _calc_news2,
-    check_drug_allergy_contraindications as _check_allergy
-)
-from .fhir_ie_core import generate_fhir_bundle as _gen_bundle
-from .terminology import resolve_terminology as _resolve_term
-from .schema_scanner import scan_clinical_schema as _scan_schema
-from .fhir_validator import validate_fhir_resource as _validate_fhir
+try:
+    from fastmcp import FastMCP
+except ImportError:
+    FastMCP = None  # type: ignore[assignment]
+
+_SRC_DIR = os.path.dirname(os.path.abspath(__file__))
+if _SRC_DIR not in sys.path:
+    sys.path.insert(0, _SRC_DIR)
+
+try:
+    from .coding_and_security import (
+        verify_rfc1918_sandbox_target as _verify_rfc1918_sandbox_target,
+        prune_fhir_capability_compartments as _prune_fhir_capability_compartments,
+        audit_patient_coding_comorbidities as _audit_patient_coding_comorbidities,
+        verify_coding_evidence_citation as _verify_coding_evidence_citation,
+    )
+except ImportError:
+    from coding_and_security import (
+        verify_rfc1918_sandbox_target as _verify_rfc1918_sandbox_target,
+        prune_fhir_capability_compartments as _prune_fhir_capability_compartments,
+        audit_patient_coding_comorbidities as _audit_patient_coding_comorbidities,
+        verify_coding_evidence_citation as _verify_coding_evidence_citation,
+    )
+
+try:
+    from .extract_engine import extract_vitals_and_symptoms
+    from .clinical_rules import (
+        calculate_mts_category as _calc_mts,
+        get_mts_details,
+        calculate_news2_score as _calc_news2,
+        check_drug_allergy_contraindications as _check_allergy,
+    )
+    from .fhir_ie_core import generate_fhir_bundle as _gen_bundle
+    from .terminology import resolve_terminology as _resolve_term
+    from .schema_scanner import scan_clinical_schema as _scan_schema
+    from .fhir_validator import validate_fhir_resource as _validate_fhir
+except ImportError:
+    from extract_engine import extract_vitals_and_symptoms
+    from clinical_rules import (
+        calculate_mts_category as _calc_mts,
+        get_mts_details,
+        calculate_news2_score as _calc_news2,
+        check_drug_allergy_contraindications as _check_allergy,
+    )
+    from fhir_ie_core import generate_fhir_bundle as _gen_bundle
+    from terminology import resolve_terminology as _resolve_term
+    from schema_scanner import scan_clinical_schema as _scan_schema
+    from fhir_validator import validate_fhir_resource as _validate_fhir
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("Slainte-Scan-MCP")
 
-# Initialize FastMCP Server
-mcp = FastMCP("Slainte-Scan-MCP")
+MCP_TOOL_REGISTRY: Dict[str, Any] = {}
+
+
+class _FallbackFastMCP:
+    """Stub used when FastMCP is unavailable in a lightweight host environment."""
+
+    def __init__(self, name: str) -> None:
+        self.name = name
+
+    def tool(self):
+        def _decorator(fn):
+            return fn
+        return _decorator
+
+    def run(self, **_kwargs) -> None:
+        raise RuntimeError("fastmcp is required to launch the standalone SSE server.")
+
+
+# Initialize FastMCP Server (guarded for stripped host venvs / test suites)
+mcp = FastMCP("Slainte-Scan-MCP") if FastMCP is not None else _FallbackFastMCP("Slainte-Scan-MCP")
+
+_orig_mcp_tool = mcp.tool
+
+
+def _register_tool_decorator(*d_args, **d_kwargs):
+    fastmcp_dec = _orig_mcp_tool(*d_args, **d_kwargs)
+
+    def _wrap(fn):
+        MCP_TOOL_REGISTRY[fn.__name__] = fn
+        fastmcp_dec(fn)
+        return fn
+
+    return _wrap
+
+
+mcp.tool = _register_tool_decorator
 
 @mcp.tool()
 def scan_clinical_schema(source: str) -> Dict[str, Any]:
@@ -158,6 +228,45 @@ async def ingest_handwritten_note(image_bytes: bytes) -> Dict[str, Any]:
         "validation": validation,
         "requires_human_approval": True
     }
+
+
+@mcp.tool()
+def verify_rfc1918_sandbox_target(target_url: str) -> Dict[str, Any]:
+    """Enforce RFC 1918 / loopback-only egress guardrail for active security probing."""
+    logger.info(f"Verifying RFC 1918 sandbox guardrail for {target_url}")
+    return _verify_rfc1918_sandbox_target(target_url)
+
+
+@mcp.tool()
+def prune_fhir_capability_compartments(
+    resource_types: Optional[List[str]] = None,
+) -> Dict[str, Any]:
+    """Prune FHIR R4 capability surface to the patient compartment allowlist."""
+    logger.info("Pruning FHIR R4 CapabilityStatement resources to Patient compartment")
+    return _prune_fhir_capability_compartments(resource_types)
+
+
+@mcp.tool()
+def audit_patient_coding_comorbidities(
+    patient_id: str,
+    patient_name: str,
+    conditions: Optional[List[Dict[str, Any]]] = None,
+    observations: Optional[List[Dict[str, Any]]] = None,
+) -> Dict[str, Any]:
+    """Audit LOINC Observations against Conditions to detect uncoded HIPE DRG comorbidities."""
+    logger.info(f"Auditing HIPE comorbidities for Patient/{patient_id}")
+    return _audit_patient_coding_comorbidities(patient_id, patient_name, conditions, observations)
+
+
+@mcp.tool()
+def verify_coding_evidence_citation(
+    proposed_gap: Dict[str, Any],
+    observations: Optional[List[Dict[str, Any]]] = None,
+) -> Dict[str, Any]:
+    """Verify every proposed ICD-10-AM comorbidity cites an authentic Patient Observation."""
+    logger.info(f"Verifying citation guardrail for {proposed_gap.get('icd10_code') if isinstance(proposed_gap, dict) else 'unknown'}")
+    return _verify_coding_evidence_citation(proposed_gap, observations)
+
 
 if __name__ == "__main__":
     transport = os.environ.get("MCP_TRANSPORT", "sse").lower()

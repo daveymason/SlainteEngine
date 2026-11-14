@@ -555,161 +555,50 @@ def process_ambient_consultation(
 # PILLAR 6: AGENT 11 (SLAINTEREV-CODING) HIPE / ICD-10-AM / SNOMED AUDITOR
 # =============================================================================
 
+def _get_mcp_coding_auditor():
+    """Resolve canonical HIPE comorbidity auditor from Slainte-Scan-MCP without duplicating rules."""
+    import importlib
+    import os as _os
+    import sys as _sys
+
+    mcp_src = _os.path.abspath(
+        _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..", "slainte-scan-mcp", "src")
+    )
+    if _os.path.isdir(mcp_src) and mcp_src not in _sys.path:
+        _sys.path.insert(0, mcp_src)
+    mod = importlib.import_module("coding_and_security")
+    return mod.audit_patient_coding_comorbidities
+
+
 def scan_patient_coding_gaps(
     patient_id: str,
     patient_name: str,
     conditions: List[Dict[str, Any]],
     observations: List[Dict[str, Any]],
 ) -> Dict[str, Any]:
-    """Inspect objective LOINC Observations (labs & vitals) against coded Conditions
-    to identify uncoded ICD-10-AM / SNOMED-CT comorbidities & Irish HIPE DRG complexity uplift.
-    """
-    existing_text = " ".join(
-        (
-            first_coding_display(c.get("code", {}), fallback="")
-            + " "
-            + " ".join(str(cd.get("code", "")) for cd in (c.get("code", {}).get("coding") or []) if isinstance(cd, dict))
-        ).lower()
-        for c in (conditions or [])
-        if isinstance(c, dict)
-    )
-
-    gaps: List[Dict[str, Any]] = []
-
-    def _obs_num(obs: Dict[str, Any]) -> Optional[float]:
-        vq = obs.get("valueQuantity")
-        if isinstance(vq, dict) and vq.get("value") is not None:
-            try:
-                return float(vq["value"])
-            except (TypeError, ValueError):
-                return None
-        return None
-
-    for obs in (observations or []):
-        if not isinstance(obs, dict):
-            continue
-        obs_id = obs.get("id") or "obs"
-        code_obj = obs.get("code") or {}
-        codings = code_obj.get("coding") or []
-        loincs = {str(c.get("code", "")).strip() for c in codings if isinstance(c, dict)}
-        disp = (
-            str(code_obj.get("text") or "")
-            + " "
-            + " ".join(str(c.get("display") or "") for c in codings if isinstance(c, dict))
-        ).lower()
-        val = _obs_num(obs)
-
-        # Check BP component values too
-        sbp_comp: Optional[float] = None
-        for comp in (obs.get("component") or []):
-            if not isinstance(comp, dict):
-                continue
-            c_codes = {str(x.get("code", "")) for x in (comp.get("code", {}).get("coding") or []) if isinstance(x, dict)}
-            if "8480-6" in c_codes:
-                sbp_comp = _obs_num(comp)
-
-        # 1. CKD Stage 3+ (eGFR < 60 mL/min/1.73m2)
-        if val is not None and ((loincs & EGFR_LOINC_CODES) or "egfr" in disp or "glomerular filtration" in disp):
-            if val < 60 and not any(k in existing_text for k in ("kidney", "ckd", "renal", "n18", "431855005")):
-                stage = "Stage 4 (N18.4)" if val < 30 else ("Stage 3B (N18.32)" if val < 45 else "Stage 3A (N18.31)")
-                icd = "N18.4" if val < 30 else "N18.3"
-                gaps.append({
-                    "rule_id": "HIPE-CKD-01",
-                    "icd10_code": icd,
-                    "snomed_code": "431855005",
-                    "condition_display": f"Chronic kidney disease {stage}",
-                    "evidence_ref": f"Observation/{obs_id}",
-                    "evidence_summary": f"eGFR = {val:g} mL/min/1.73m² (<60 threshold)",
-                    "drg_uplift_eur": 1420,
-                    "cc_tier": "Major CC" if val < 30 else "Moderate CC",
-                })
-
-        # 2. Type 2 Diabetes / Hyperglycaemia (HbA1c >= 48 mmol/mol or >= 6.5%)
-        if val is not None and (("4548-4" in loincs or "59261-8" in loincs) or "hba1c" in disp or "hemoglobin a1c" in disp):
-            is_diabetic_a1c = (val >= 48.0) or (6.5 <= val <= 18.0)
-            if is_diabetic_a1c and not any(k in existing_text for k in ("diabetes", "t2dm", "e11", "44054006")):
-                unit_lbl = "%" if val <= 18.0 else "mmol/mol"
-                gaps.append({
-                    "rule_id": "HIPE-DM-02",
-                    "icd10_code": "E11.9",
-                    "snomed_code": "44054006",
-                    "condition_display": "Type 2 diabetes mellitus",
-                    "evidence_ref": f"Observation/{obs_id}",
-                    "evidence_summary": f"HbA1c = {val:g} {unit_lbl} (diagnostic threshold exceeded)",
-                    "drg_uplift_eur": 1180,
-                    "cc_tier": "Moderate CC",
-                })
-
-        # 3. Elevated High-Sensitivity Troponin -> Acute Myocardial Injury / NSTEMI
-        if val is not None and (("6598-7" in loincs or "89579-7" in loincs or "10839-9" in loincs) or "troponin" in disp):
-            if val > 50 and not any(k in existing_text for k in ("myocardial infarction", "stemi", "nstemi", "coronary", "i21", "57054005")):
-                gaps.append({
-                    "rule_id": "HIPE-ACS-03",
-                    "icd10_code": "I21.4",
-                    "snomed_code": "401314000",
-                    "condition_display": "Acute subendocardial myocardial infarction (NSTEMI)",
-                    "evidence_ref": f"Observation/{obs_id}",
-                    "evidence_summary": f"Troponin = {val:g} ng/L (>50 ng/L acute injury threshold)",
-                    "drg_uplift_eur": 3850,
-                    "cc_tier": "Major CC",
-                })
-
-        # 4. Hyperlactataemia (Lactate >= 2.0 mmol/L) -> Sepsis / Tissue Hypoperfusion
-        if val is not None and (("2524-7" in loincs or "32693-4" in loincs) or "lactate" in disp):
-            if val >= 2.0 and not any(k in existing_text for k in ("sepsis", "septic", "lactic", "a41", "91302008")):
-                gaps.append({
-                    "rule_id": "HIPE-SEP-04",
-                    "icd10_code": "A41.9",
-                    "snomed_code": "91302008",
-                    "condition_display": "Sepsis / systemic inflammatory response with hyperlactataemia",
-                    "evidence_ref": f"Observation/{obs_id}",
-                    "evidence_summary": f"Serum Lactate = {val:g} mmol/L (>=2.0 mmol/L threshold)",
-                    "drg_uplift_eur": 4100,
-                    "cc_tier": "Major CC",
-                })
-
-        # 5. Acute Hypoxaemia (SpO2 <= 91%)
-        if val is not None and (("59408-5" in loincs or "2708-6" in loincs) or "spo2" in disp or "oxygen saturation" in disp):
-            if val <= 91 and not any(k in existing_text for k in ("hypoxia", "respiratory failure", "dyspnea", "copd", "asthma", "j96", "267036007")):
-                gaps.append({
-                    "rule_id": "HIPE-RESP-05",
-                    "icd10_code": "J96.00",
-                    "snomed_code": "267036007",
-                    "condition_display": "Acute dyspnea / hypoxaemic respiratory insufficiency",
-                    "evidence_ref": f"Observation/{obs_id}",
-                    "evidence_summary": f"SpO2 = {val:g}% (<=91% hypoxaemia threshold)",
-                    "drg_uplift_eur": 2290,
-                    "cc_tier": "Major CC",
-                })
-
-        # 6. Stage 2 Systolic Hypertension (SBP >= 160 mmHg)
-        sbp_val = val if ("8480-6" in loincs or "systolic" in disp) else sbp_comp
-        if sbp_val is not None and sbp_val >= 160:
-            if not any(k in existing_text for k in ("hypertension", "i10", "38341003")):
-                gaps.append({
-                    "rule_id": "HIPE-HTN-06",
-                    "icd10_code": "I10",
-                    "snomed_code": "38341003",
-                    "condition_display": "Essential hypertension (Stage 2)",
-                    "evidence_ref": f"Observation/{obs_id}",
-                    "evidence_summary": f"Systolic BP = {sbp_val:g} mmHg (>=160 mmHg Stage 2 threshold)",
-                    "drg_uplift_eur": 640,
-                    "cc_tier": "Comorbidity CC",
-                })
-
-    # Deduplicate by rule_id keeping highest uplift / latest evidence
-    dedup: Dict[str, Dict[str, Any]] = {}
-    for g in gaps:
-        dedup[g["rule_id"]] = g
-    unique_gaps = list(dedup.values())
-
-    return {
-        "patient_id": patient_id,
-        "patient_name": patient_name,
-        "coded_conditions_count": len(conditions or []),
-        "gaps": unique_gaps,
-        "total_uplift_eur": sum(g["drg_uplift_eur"] for g in unique_gaps),
-    }
+    """Inspect objective LOINC Observations against coded Conditions via shared Slainte-Scan-MCP rules."""
+    try:
+        auditor = _get_mcp_coding_auditor()
+        return auditor(patient_id, patient_name, conditions, observations)
+    except ImportError:
+        from agents.mcp_tracer import SlainteMcpBridge
+        bridge = SlainteMcpBridge(agent_id="coding_audit", use_live_sse=True)
+        res = bridge.call_tool(
+            "audit_patient_coding_comorbidities",
+            {
+                "patient_id": patient_id,
+                "patient_name": patient_name,
+                "conditions": conditions,
+                "observations": observations,
+            },
+        )
+        return res.get("result") or {
+            "patient_id": patient_id,
+            "patient_name": patient_name,
+            "coded_conditions_count": len(conditions or []),
+            "gaps": [],
+            "total_uplift_eur": 0,
+        }
 
 
 def build_dual_coded_condition(

@@ -1,0 +1,103 @@
+{% if otel_trace and otel_trace.spans %}
+<div class="card shadow-sm border-secondary-subtle mt-3 mb-3" id="otel-mcp-trace-card">
+    <div class="card-header py-2 bg-light d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div class="d-flex align-items-center gap-2">
+            <i class="fas fa-diagram-project text-primary"></i>
+            <strong class="small text-uppercase" style="letter-spacing: 0.03em;">
+                OpenTelemetry W3C Trace &amp; Slainte-Scan-MCP (:8081) Tool-Calling Waterfall
+            </strong>
+        </div>
+        <div class="d-flex flex-wrap gap-1 align-items-center">
+            {% if otel_trace.mcp_sse_connected %}
+                <span class="status-pill status-pass"><i class="fas fa-plug me-1"></i>MCP SSE :8081 LIVE</span>
+            {% else %}
+                <span class="status-pill status-warn"><i class="fas fa-microchip me-1"></i>FASTMCP IN-PROC</span>
+            {% endif %}
+            <span class="badge bg-dark-subtle text-dark border font-monospace">{{ otel_trace.summary_counts.mcp_tool_calls }} MCP Calls</span>
+            <span class="badge bg-primary-subtle text-primary border font-monospace">{{ otel_trace.summary_counts.sse_transport_calls }} Over SSE</span>
+            <span class="badge bg-danger-subtle text-danger border font-monospace">{{ otel_trace.summary_counts.guardrail_interceptions }} Guardrail Blocked</span>
+            <span class="badge bg-secondary font-monospace">{{ otel_trace.total_duration_ms }} ms</span>
+        </div>
+    </div>
+    <div class="px-3 py-2 border-bottom bg-white d-flex flex-wrap justify-content-between align-items-center gap-2 small">
+        <div>
+            <span class="text-muted fw-semibold">W3C traceparent:</span>
+            <code class="text-primary">{{ otel_trace.traceparent }}</code>
+        </div>
+        <div class="text-muted">
+            Service: <code>{{ otel_trace.service_name }}</code>
+            &middot; MCP Endpoint: <code>{{ otel_trace.mcp_server_url }}</code>
+            &middot; Recorded: <span>{{ otel_trace.recorded_at }}</span>
+        </div>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle mb-0" style="font-size: 0.79rem;">
+                <thead class="table-dark">
+                    <tr>
+                        <th style="width: 110px;">Span ID</th>
+                        <th>Operation / MCP Tool</th>
+                        <th>Transport</th>
+                        <th>Guardrail Policy &amp; Evidence</th>
+                        <th style="width: 135px;">Verdict</th>
+                        <th class="text-end" style="width: 120px;">Latency</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for sp in otel_trace.spans %}
+                    {% set is_block = sp.guardrail_intercepted %}
+                    {% set bar_pct = ((sp.duration_ms / (otel_trace.total_duration_ms or 1)) * 100) | round(1) %}
+                    <tr class="{% if is_block %}table-warning{% endif %}">
+                        <td class="font-monospace text-muted">{{ sp.span_id }}</td>
+                        <td>
+                            <div class="fw-semibold text-dark font-monospace">{{ sp.name }}</div>
+                            <span class="text-muted" style="font-size: 0.7rem;">{{ sp.kind }}</span>
+                        </td>
+                        <td>
+                            {% if sp.transport and sp.transport.startswith('sse://') %}
+                                <span class="badge bg-success-subtle text-success border font-monospace">{{ sp.transport }}</span>
+                            {% elif sp.transport and 'inproc' in sp.transport %}
+                                <span class="badge bg-info-subtle text-info-emphasis border font-monospace">{{ sp.transport }}</span>
+                            {% else %}
+                                <span class="badge bg-light text-dark border font-monospace">{{ sp.transport }}</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if sp.guardrail_policy %}
+                                <div class="fw-semibold text-dark">{{ sp.guardrail_policy }}</div>
+                            {% endif %}
+                            {% if sp.attributes.get('mcp.result.preview') %}
+                                <div class="text-muted font-monospace text-truncate" style="max-width: 340px;" title="{{ sp.attributes.get('mcp.result.preview') }}">
+                                    {{ sp.attributes.get('mcp.result.preview') }}
+                                </div>
+                            {% elif sp.attributes.get('http.route') %}
+                                <div class="text-muted font-monospace">
+                                    {{ sp.attributes.get('http.method', 'GET') }} {{ sp.attributes.get('http.route') }} &rarr; HTTP {{ sp.attributes.get('http.status_code', '-') }}
+                                </div>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if is_block %}
+                                <span class="badge bg-danger"><i class="fas fa-shield-halved me-1"></i>GUARDRAIL BLOCKED</span>
+                            {% elif sp.verdict == 'PASS' %}
+                                <span class="status-pill status-pass">PASS</span>
+                            {% else %}
+                                <span class="status-pill status-warn">{{ sp.verdict }}</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end font-monospace">
+                            <div>{{ sp.duration_ms }} ms</div>
+                            <div class="progress mt-1" style="height: 4px;">
+                                <div class="progress-bar {% if is_block %}bg-danger{% elif sp.transport and sp.transport.startswith('sse://') %}bg-success{% else %}bg-primary{% endif %}"
+                                     role="progressbar"
+                                     style="width: {{ [bar_pct, 8] | max }}%;"></div>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endif %}

@@ -158,6 +158,9 @@
         </div>
     </div>
 
+    {% set otel_trace = telemetry.get('otel_trace') if telemetry else None %}
+    {% include 'otel_mcp_trace_card.html' %}
+
     <div class="row g-3">
         <div class="col-lg-6">
             <div class="card mb-0 h-100">
@@ -1190,6 +1193,9 @@
             {% endif %}
         </div>
     </div>
+
+    {% set otel_trace = coding_otel_trace %}
+    {% include 'otel_mcp_trace_card.html' %}
 
     <div class="card mb-0">
         <div class="card-header py-2">Cohort Uncoded HIPE Comorbidity &amp; DRG Complexity Watchlist</div>

@@ -192,6 +192,7 @@ def _build_agent_detail_context(app, agent_id, force_run=False, form_data=None):
         'triage_sim': None,
         'triage_cohort': sorted(patient_options, key=lambda x: x.get('news2_score', 0), reverse=True)[:25],
         'coding_patient_report': None,
+        'coding_otel_trace': None,
         'coding_cohort': [],
         'coding_total_uplift': 0,
     }
@@ -390,9 +391,10 @@ def _build_agent_detail_context(app, agent_id, force_run=False, form_data=None):
             )
 
     elif agent_id == 'clinical_coding':
-        target_pid = (form_data.get('patient_id') or (patient_options[0]['id'] if patient_options else '')).strip()
+        target_pid = (form_data.get('patient_id') or '').strip()
         cohort_reports = []
         total_uplift = 0
+        coding_patient_payloads = {}
         scan_list = patient_options[:18] if patient_options else []
         for pt in scan_list:
             pid = pt['id']
@@ -419,6 +421,12 @@ def _build_agent_detail_context(app, agent_id, force_run=False, form_data=None):
                                 obs_entries.append(r)
                     except Exception:
                         pass
+            coding_patient_payloads[pid] = {
+                'patient_id': pid,
+                'patient_name': pt['name'],
+                'conditions': cond_entries,
+                'observations': obs_entries,
+            }
             rep = scan_patient_coding_gaps(pid, pt['name'], cond_entries, obs_entries)
             cohort_reports.append(rep)
             total_uplift += rep['total_uplift_eur']
@@ -430,6 +438,21 @@ def _build_agent_detail_context(app, agent_id, force_run=False, form_data=None):
         ctx['coding_total_uplift'] = total_uplift
         if ctx['coding_patient_report'] is None and cohort_reports:
             ctx['coding_patient_report'] = cohort_reports[0]
+
+        sel_rep = ctx['coding_patient_report']
+        if sel_rep:
+            from agents.runner import run_agent
+            sel_payload = coding_patient_payloads.get(sel_rep['patient_id'], {
+                'patient_id': sel_rep['patient_id'],
+                'patient_name': sel_rep['patient_name'],
+                'conditions': [],
+                'observations': [],
+            })
+            sel_payload = dict(sel_payload)
+            sel_payload['use_live_sse'] = not app.testing
+            coding_res = run_agent('clinical_coding', context=sel_payload)
+            ctx['coding_otel_trace'] = (coding_res.telemetry or {}).get('otel_trace')
+
         if force_run:
             ctx['action_banner'] = (
                 f"Agent 11 (SlainteRev-Coding) audited {len(cohort_reports)} patient chart(s) — identified €{total_uplift:,} in uncoded HIPE DRG complexity uplift."
@@ -743,3 +766,35 @@ def register_agents_routes(app):
         resp = jsonify(payload)
         resp.headers['Content-Disposition'] = 'attachment; filename="slaintefhir-audit.sarif.json"'
         return resp
+
+    @app.route('/evals', endpoint='evals_view')
+    @login_required
+    def evals_view():
+        from evals.benchmark_runner import load_or_run_scorecard
+        from agents.mcp_tracer import load_latest_otel_traces
+
+        force_refresh = request.args.get('refresh') in ('1', 'true', 'yes')
+        scorecard = load_or_run_scorecard(force_refresh=force_refresh, probe_live_mcp=(not app.testing))
+        traces_store = load_latest_otel_traces()
+        latest_by_agent = traces_store.get('latest_by_agent') or {}
+        audit(
+            'evals.scorecard_view',
+            outcome='success',
+            resource_type='EvalScorecard',
+            detail={'total_cases': scorecard.get('total_cases'), 'accuracy_pct': scorecard.get('overall_accuracy_pct')},
+        )
+        return render_template(
+            'evals.html',
+            scorecard=scorecard,
+            bola_trace=latest_by_agent.get('bola_redteam'),
+            coding_trace=latest_by_agent.get('clinical_coding'),
+        )
+
+    @app.route('/api/evals/scorecard', endpoint='evals_scorecard_api')
+    @login_required
+    def evals_scorecard_api():
+        from evals.benchmark_runner import load_or_run_scorecard
+
+        force_refresh = request.args.get('refresh') in ('1', 'true', 'yes')
+        scorecard = load_or_run_scorecard(force_refresh=force_refresh, probe_live_mcp=(not app.testing))
+        return jsonify(scorecard)

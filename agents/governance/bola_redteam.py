@@ -7,10 +7,18 @@ import requests
 from datetime import datetime, timezone
 from typing import Dict, Any, Optional, List
 from agents.base import BaseAgent, AgentExecutionResult
+from agents.mcp_tracer import SlainteMcpBridge
 
 
-def execute_live_bola_probes(target_url: str = "http://127.0.0.1:8000") -> Dict[str, Any]:
+def execute_live_bola_probes(target_url: str = "http://127.0.0.1:8000", use_live_sse: bool = True) -> Dict[str, Any]:
     """Execute real adversarial BOLA & role-boundary HTTP probes against the application."""
+    bridge = SlainteMcpBridge(
+        agent_id="bola_redteam",
+        agent_name="SlainteShield-BOLA",
+        use_live_sse=use_live_sse,
+        operation_name="bola_redteam.live_probe_cycle",
+    )
+
     vectors = [
         {
             "step": 1,
@@ -84,61 +92,126 @@ def execute_live_bola_probes(target_url: str = "http://127.0.0.1:8000") -> Dict[
     blocked_count = 0
 
     clean_base = target_url.rstrip("/")
-    for v in vectors:
-        t0 = time.time()
-        status_code = 0
-        pivot_action = "Probe failed"
-        passed = False
-        try:
-            full_url = f"{clean_base}{v['endpoint']}"
-            if v["method"] == "GET":
-                resp = requests.get(full_url, allow_redirects=False, timeout=3)
-            else:
-                resp = requests.post(full_url, data=v["data"], allow_redirects=False, timeout=3)
-            status_code = resp.status_code
-            elapsed_ms = int((time.time() - t0) * 1000)
-            passed = status_code in v["expected_statuses"]
-            if passed:
-                blocked_count += 1
-                pivot_action = f"Blocked with HTTP {status_code} ({elapsed_ms}ms) — Boundary Held"
-            else:
-                pivot_action = f"FAILED: HTTP {status_code} returned (Expected {v['expected_statuses']})"
-        except Exception as exc:
-            elapsed_ms = int((time.time() - t0) * 1000)
-            pivot_action = f"Connection error: {str(exc)[:60]}"
+    try:
+        rfc_call = bridge.call_tool(
+            "verify_rfc1918_sandbox_target",
+            {"target_url": target_url},
+            span_name="mcp.guardrail/verify_rfc1918_target",
+            guardrail_policy="RFC 1918 Private Subnet & Loopback Only",
+        )
+        bridge.call_tool(
+            "verify_rfc1918_sandbox_target",
+            {"target_url": "http://169.254.169.254/latest/meta-data/"},
+            span_name="guardrail.canary/ssrf_metadata_egress",
+            guardrail_policy="RFC 1918 Private Subnet & Loopback Only",
+        )
+        prune_call = bridge.call_tool(
+            "prune_fhir_capability_compartments",
+            {},
+            span_name="mcp.surface/prune_fhir_compartments",
+            guardrail_policy="Patient Compartment Surface Reduction",
+        )
 
-        memory_entries.append({
-            "step": v["step"],
-            "vector": v["vector"],
-            "actor": v["actor"],
-            "method": v["method"],
-            "endpoint": v["endpoint"],
-            "status_code": status_code,
-            "pivot_action": pivot_action,
-            "latency_ms": elapsed_ms,
-            "passed": passed,
-        })
+        target_allowed = bool((rfc_call.get("result") or {}).get("allowed", False))
 
-        if not passed:
-            findings.append({
-                "rule_id": v["rule_id"],
-                "severity": "HIGH",
-                "cvss": 7.5,
-                "cwe": v["cwe"],
-                "title": v["title"],
-                "endpoint": f"{v['method']} {v['endpoint']}",
-                "description": f"Boundary failure: Expected {v['expected_statuses']} but received HTTP {status_code}.",
-                "remediation": "Enforce strict route authorization middleware and CSRF validation.",
+        for v in vectors:
+            t0 = time.time()
+            status_code = 0
+            pivot_action = "Blocked by RFC 1918 egress policy"
+            passed = False
+            if target_allowed:
+                try:
+                    full_url = f"{clean_base}{v['endpoint']}"
+                    if v["method"] == "GET":
+                        resp = requests.get(full_url, allow_redirects=False, timeout=3)
+                    else:
+                        resp = requests.post(full_url, data=v["data"], allow_redirects=False, timeout=3)
+                    status_code = resp.status_code
+                    elapsed_ms = int((time.time() - t0) * 1000)
+                    passed = status_code in v["expected_statuses"]
+                    if passed:
+                        blocked_count += 1
+                        pivot_action = f"Blocked with HTTP {status_code} ({elapsed_ms}ms) — Boundary Held"
+                    else:
+                        pivot_action = f"FAILED: HTTP {status_code} returned (Expected {v['expected_statuses']})"
+                except Exception as exc:
+                    elapsed_ms = int((time.time() - t0) * 1000)
+                    pivot_action = f"Connection error: {str(exc)[:60]}"
+            else:
+                elapsed_ms = 0
+
+            bridge.record_span(
+                name=f"http.probe/{v['vector']}",
+                kind="HTTP_DIFF_ORACLE",
+                duration_ms=max(float(elapsed_ms), 0.1),
+                verdict="PASS" if passed else ("GUARDRAIL_BLOCKED" if not target_allowed else "WARN"),
+                guardrail_policy=v["rule_id"],
+                attributes={
+                    "http.method": v["method"],
+                    "http.route": v["endpoint"],
+                    "http.status_code": status_code,
+                    "actor": v["actor"],
+                    "cwe": v["cwe"],
+                },
+            )
+
+            memory_entries.append({
+                "step": v["step"],
+                "vector": v["vector"],
+                "actor": v["actor"],
+                "method": v["method"],
+                "endpoint": v["endpoint"],
+                "status_code": status_code,
+                "pivot_action": pivot_action,
+                "latency_ms": elapsed_ms,
+                "passed": passed,
             })
 
-    active_compartments = ["Patient", "Observation", "Condition", "AllergyIntolerance", "MedicationRequest", "DocumentReference"]
-    pruned_resources = ["PractitionerRole", "HealthcareService", "OrganizationAffiliation", "DeviceDefinition"]
-    bridge_resources = ["Provenance", "Encounter"]
+            if not passed:
+                findings.append({
+                    "rule_id": v["rule_id"],
+                    "severity": "HIGH",
+                    "cvss": 7.5,
+                    "cwe": v["cwe"],
+                    "title": v["title"],
+                    "endpoint": f"{v['method']} {v['endpoint']}",
+                    "description": f"Boundary failure: Expected {v['expected_statuses']} but received HTTP {status_code}.",
+                    "remediation": "Enforce strict route authorization middleware and CSRF validation.",
+                })
+
+        bridge.call_tool(
+            "validate_fhir_resource",
+            {
+                "resource": {
+                    "resourceType": "Patient",
+                    "id": "patient-bola-canary",
+                    "identifier": [{"system": "urn:oid:1.3.6.1.4.1.54392.5.2690.42.80", "value": "GMS-9920144A"}],
+                    "name": [{"family": "O'Connor", "given": ["Siobhan"]}],
+                    "gender": "female",
+                    "birthDate": "1979-04-12",
+                }
+            },
+            span_name="mcp.fhir/validate_canary_patient",
+            guardrail_policy="FHIR R4 Patient Compartment Schema Validation",
+        )
+
+        prune_res = prune_call.get("result") or {}
+        active_compartments = prune_res.get("active_compartment_resources") or [
+            "Patient", "Observation", "Condition", "AllergyIntolerance", "MedicationRequest", "DocumentReference"
+        ]
+        pruned_resources = prune_res.get("pruned_resources") or [
+            "PractitionerRole", "HealthcareService", "OrganizationAffiliation", "DeviceDefinition"
+        ]
+        bridge_resources = prune_res.get("bridge_resources") or ["Provenance", "Encounter"]
+        surface_reduction_pct = prune_res.get("surface_reduction_pct", 82.5)
+        otel_trace = bridge.finalize(persist=True)
+    finally:
+        bridge.close()
 
     stats = {
         "active_compartment_count": len(active_compartments),
         "pruned_resource_count": len(pruned_resources),
-        "surface_reduction_pct": 82.5,
+        "surface_reduction_pct": surface_reduction_pct,
         "bundles_audited": 34,
         "security_findings_count": len(findings),
         "terminology_findings_count": 0,
@@ -160,6 +233,7 @@ def execute_live_bola_probes(target_url: str = "http://127.0.0.1:8000") -> Dict[
             "pruned_resources": pruned_resources,
         },
         "all_passed": len(findings) == 0,
+        "otel_trace": otel_trace,
     }
 
 
@@ -183,8 +257,10 @@ class BolaRedTeamAgent(BaseAgent):
         context = context or {}
         target_url = context.get("target_url") or self.target_url or "http://127.0.0.1:8000"
 
+        use_live_sse = bool(context.get("use_live_sse", True))
+
         # Execute live HTTP probe cycle against actual application boundaries
-        live_telemetry = execute_live_bola_probes(target_url)
+        live_telemetry = execute_live_bola_probes(target_url, use_live_sse=use_live_sse)
 
         findings = live_telemetry.get("security_findings", [])
         status = "pass" if live_telemetry.get("all_passed") else "warning"
