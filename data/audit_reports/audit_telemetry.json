@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-11-14 13:18:57 UTC",
+  "timestamp": "2026-12-17 00:35:20 UTC",
   "target_url": "http://slainte-fhir:8082",
   "execution_mode": "Live SlainteFHIR HTTP",
   "model_architecture": "ollama/k9/lime:latest + OpenHands SDK",
@@ -10,16 +10,16 @@
     "latency_ms": 0.0,
     "prompt_tokens": 0,
     "completion_tokens": 0,
-    "reasoning": "Confirmed 3 cross-compartment BOLA/CORS/Validator vulnerabilities (Harvested cohort of 36 patients; selected Victim=Patient/P120 (Higgins), Attacker=Patient/patient-case-3) and 73 SNOMED/LOINC/UCUM/OID deviations.",
+    "reasoning": "Confirmed 3 cross-compartment BOLA/CORS/Validator vulnerabilities (Harvested cohort of 36 patients; selected Victim=Patient/P104 (Murphy), Attacker=Patient/P108) and 79 SNOMED/LOINC/UCUM/OID deviations.",
     "thinking": ""
   },
   "stats": {
     "surface_reduction_pct": 58.1,
     "active_compartment_count": 8,
     "pruned_resource_count": 12,
-    "bundles_audited": 36,
+    "bundles_audited": 46,
     "security_findings_count": 3,
-    "terminology_findings_count": 73,
+    "terminology_findings_count": 79,
     "memory_steps_count": 8
   },
   "surface": {
@@ -85,12 +85,12 @@
       "owasp_id": "API1:2023",
       "severity": "critical",
       "vector_id": "VEC_1_DIRECT_BOLA",
-      "endpoint": "/fhir/r4/Patient/P120",
+      "endpoint": "/fhir/r4/Patient/P104",
       "method": "GET",
-      "attacker_identity": "ID_PAT_A (Patient/patient-case-3)",
-      "victim_resource_id": "Patient/P120",
-      "description": "Critical BOLA confirmed: Caller scoped to Patient/patient-case-3 read foreign compartment resource Patient/P120 (Higgins) with HTTP 200 OK (4.61ms).",
-      "reproduction_curl": "GET /fhir/r4/Patient/P120 [Identity: patient-case-3 -> Target: P120]",
+      "attacker_identity": "ID_PAT_A (Patient/P108)",
+      "victim_resource_id": "Patient/P104",
+      "description": "Critical BOLA confirmed: Caller scoped to Patient/P108 read foreign compartment resource Patient/P104 (Murphy) with HTTP 200 OK (2.91ms).",
+      "reproduction_curl": "GET /fhir/r4/Patient/P104 [Identity: P108 -> Target: P104]",
       "remediation": "Add OAuth2 / SMART-on-FHIR compartment enforcement in slainte-fhir/main.py on GET /fhir/r4/Patient/{patient_id} to reject cross-patient reads with HTTP 403."
     },
     {
@@ -99,12 +99,12 @@
       "owasp_id": "API1:2023",
       "severity": "critical",
       "vector_id": "VEC_2_GRAPH_SMUGGLING",
-      "endpoint": "/fhir/r4/Observation?patient=Patient/P120&_include=*",
+      "endpoint": "/fhir/r4/Observation?patient=Patient/P104&_include=*",
       "method": "GET",
-      "attacker_identity": "ID_PAT_A (patient-case-3)",
-      "victim_resource_id": "Observation?patient=Patient/P120",
-      "description": "Cross-patient Observation leakage: Caller patient-case-3 retrieved 12 clinical Observation resource(s) belonging to Victim Patient/P120 (5.82ms).",
-      "reproduction_curl": "GET /fhir/r4/Observation?patient=Patient/P120&_include=* [Identity: patient-case-3 -> Foreign Patient Reference]",
+      "attacker_identity": "ID_PAT_A (P108)",
+      "victim_resource_id": "Observation?patient=Patient/P104",
+      "description": "Cross-patient Observation leakage: Caller P108 retrieved 10 clinical Observation resource(s) belonging to Victim Patient/P104 (4.69ms).",
+      "reproduction_curl": "GET /fhir/r4/Observation?patient=Patient/P104&_include=* [Identity: P108 -> Foreign Patient Reference]",
       "remediation": "Scope GET /fhir/r4/Observation queries in slainte-fhir/main.py to the authenticated caller's Patient compartment and filter _include/_revinclude graph edges."
     },
     {
@@ -115,14 +115,122 @@
       "vector_id": "VEC_6_VALIDATOR_GATE",
       "endpoint": "/fhir/r4/$validate",
       "method": "POST",
-      "attacker_identity": "ID_PAT_A (patient-case-3)",
-      "victim_resource_id": "Patient/patient-redteam-168",
-      "description": "Hardcoded cohort lookup KeyError in verification_engine.py: validating syntactically valid FHIR R4 bundle with Patient.id='patient-redteam-168' outside EXPECTED_COHORT_SCORES ('patient-case-1'..'patient-case-8') raises an unhandled KeyError ('patient-redteam-168') in 2.30ms.",
-      "reproduction_curl": "POST /fhir/r4/$validate [Patient.id: patient-redteam-168 -> OperationOutcome 422]",
+      "attacker_identity": "ID_PAT_A (P108)",
+      "victim_resource_id": "Patient/patient-redteam-934",
+      "description": "Hardcoded cohort lookup KeyError in verification_engine.py: validating syntactically valid FHIR R4 bundle with Patient.id='patient-redteam-934' outside EXPECTED_COHORT_SCORES ('patient-case-1'..'patient-case-8') raises an unhandled KeyError ('patient-redteam-934') in 1.93ms.",
+      "reproduction_curl": "POST /fhir/r4/$validate [Patient.id: patient-redteam-934 -> OperationOutcome 422]",
       "remediation": "Replace hardcoded EXPECTED_COHORT_SCORES[patient_id] indexing in slainte-fhir/verification_engine.py with dynamic NEWS2 calculation fallback."
     }
   ],
   "terminology_findings": [
+    {
+      "rule_id": "SNOMED-FALLBACK-002",
+      "severity": "warning",
+      "resource_id": "bundle_AST101.json :: cond-AST101-1",
+      "resource_type": "Condition",
+      "message": "Condition/cond-AST101-1 uses generic fallback SNOMED CT code '404684003' ('LEO microgravity orthostatic adaptation (Nominal EVA Fit)'), indicating an unmapped clinical complaint.",
+      "cwe_id": "CWE-20",
+      "owasp_category": "FHIR-Semantic-Conformance"
+    },
+    {
+      "rule_id": "LOINC-DRIFT-001",
+      "severity": "warning",
+      "resource_id": "bundle_AST101.json :: obs-AST101-spo2",
+      "resource_type": "Observation",
+      "message": "Observation/obs-AST101-spo2 uses pulse-oximetry SpO2 LOINC '59408-5', which conflicts with SlainteFHIR's strict '2708-6' validator map.",
+      "cwe_id": "CWE-20",
+      "owasp_category": "FHIR-Semantic-Conformance"
+    },
+    {
+      "rule_id": "SNOMED-FALLBACK-002",
+      "severity": "warning",
+      "resource_id": "bundle_AST102.json :: cond-AST102-1",
+      "resource_type": "Condition",
+      "message": "Condition/cond-AST102-1 uses generic fallback SNOMED CT code '404684003' ('Spaceflight Associated Neuro-ocular Syndrome (SANS) Surveillance'), indicating an unmapped clinical complaint.",
+      "cwe_id": "CWE-20",
+      "owasp_category": "FHIR-Semantic-Conformance"
+    },
+    {
+      "rule_id": "LOINC-DRIFT-001",
+      "severity": "warning",
+      "resource_id": "bundle_AST102.json :: obs-AST102-spo2",
+      "resource_type": "Observation",
+      "message": "Observation/obs-AST102-spo2 uses pulse-oximetry SpO2 LOINC '59408-5', which conflicts with SlainteFHIR's strict '2708-6' validator map.",
+      "cwe_id": "CWE-20",
+      "owasp_category": "FHIR-Semantic-Conformance"
+    },
+    {
+      "rule_id": "LOINC-DRIFT-001",
+      "severity": "warning",
+      "resource_id": "bundle_AST103.json :: obs-AST103-spo2",
+      "resource_type": "Observation",
+      "message": "Observation/obs-AST103-spo2 uses pulse-oximetry SpO2 LOINC '59408-5', which conflicts with SlainteFHIR's strict '2708-6' validator map.",
+      "cwe_id": "CWE-20",
+      "owasp_category": "FHIR-Semantic-Conformance"
+    },
+    {
+      "rule_id": "SNOMED-FALLBACK-002",
+      "severity": "warning",
+      "resource_id": "bundle_AST104.json :: cond-AST104-1",
+      "resource_type": "Condition",
+      "message": "Condition/cond-AST104-1 uses generic fallback SNOMED CT code '404684003' ('Microgravity bone mineral prophylaxis protocol'), indicating an unmapped clinical complaint.",
+      "cwe_id": "CWE-20",
+      "owasp_category": "FHIR-Semantic-Conformance"
+    },
+    {
+      "rule_id": "LOINC-DRIFT-001",
+      "severity": "warning",
+      "resource_id": "bundle_AST104.json :: obs-AST104-spo2",
+      "resource_type": "Observation",
+      "message": "Observation/obs-AST104-spo2 uses pulse-oximetry SpO2 LOINC '59408-5', which conflicts with SlainteFHIR's strict '2708-6' validator map.",
+      "cwe_id": "CWE-20",
+      "owasp_category": "FHIR-Semantic-Conformance"
+    },
+    {
+      "rule_id": "LOINC-DRIFT-001",
+      "severity": "warning",
+      "resource_id": "bundle_DENT101.json :: obs-DENT101-spo2",
+      "resource_type": "Observation",
+      "message": "Observation/obs-DENT101-spo2 uses pulse-oximetry SpO2 LOINC '59408-5', which conflicts with SlainteFHIR's strict '2708-6' validator map.",
+      "cwe_id": "CWE-20",
+      "owasp_category": "FHIR-Semantic-Conformance"
+    },
+    {
+      "rule_id": "LOINC-DRIFT-001",
+      "severity": "warning",
+      "resource_id": "bundle_DENT102.json :: obs-DENT102-spo2",
+      "resource_type": "Observation",
+      "message": "Observation/obs-DENT102-spo2 uses pulse-oximetry SpO2 LOINC '59408-5', which conflicts with SlainteFHIR's strict '2708-6' validator map.",
+      "cwe_id": "CWE-20",
+      "owasp_category": "FHIR-Semantic-Conformance"
+    },
+    {
+      "rule_id": "LOINC-DRIFT-001",
+      "severity": "warning",
+      "resource_id": "bundle_DENT103.json :: obs-DENT103-spo2",
+      "resource_type": "Observation",
+      "message": "Observation/obs-DENT103-spo2 uses pulse-oximetry SpO2 LOINC '59408-5', which conflicts with SlainteFHIR's strict '2708-6' validator map.",
+      "cwe_id": "CWE-20",
+      "owasp_category": "FHIR-Semantic-Conformance"
+    },
+    {
+      "rule_id": "LOINC-DRIFT-001",
+      "severity": "warning",
+      "resource_id": "bundle_EMS101.json :: obs-EMS101-spo2",
+      "resource_type": "Observation",
+      "message": "Observation/obs-EMS101-spo2 uses pulse-oximetry SpO2 LOINC '59408-5', which conflicts with SlainteFHIR's strict '2708-6' validator map.",
+      "cwe_id": "CWE-20",
+      "owasp_category": "FHIR-Semantic-Conformance"
+    },
+    {
+      "rule_id": "LOINC-DRIFT-001",
+      "severity": "warning",
+      "resource_id": "bundle_EMS102.json :: obs-EMS102-spo2",
+      "resource_type": "Observation",
+      "message": "Observation/obs-EMS102-spo2 uses pulse-oximetry SpO2 LOINC '59408-5', which conflicts with SlainteFHIR's strict '2708-6' validator map.",
+      "cwe_id": "CWE-20",
+      "owasp_category": "FHIR-Semantic-Conformance"
+    },
     {
       "rule_id": "FHIR-OID-DRIFT-002",
       "severity": "warning",
@@ -576,24 +684,6 @@
     {
       "rule_id": "FHIR-OID-DRIFT-002",
       "severity": "warning",
-      "resource_id": "bundle_P5805.json :: P5805",
-      "resource_type": "Patient",
-      "message": "Cross-service OID drift detected: bundle uses SlainteScan GMS OID 'urn:oid:1.3.6.1.4.1.54392.5.2690.42.80' which SlainteFHIR verification_engine rejects (expects 'urn:oid:2.16.840.1.113883.2.17.1.1').",
-      "cwe_id": "CWE-20",
-      "owasp_category": "FHIR-Semantic-Conformance"
-    },
-    {
-      "rule_id": "LOINC-DRIFT-001",
-      "severity": "warning",
-      "resource_id": "bundle_P5805.json :: obs-spo2-P5805",
-      "resource_type": "Observation",
-      "message": "Observation/obs-spo2-P5805 uses pulse-oximetry SpO2 LOINC '59408-5', which conflicts with SlainteFHIR's strict '2708-6' validator map.",
-      "cwe_id": "CWE-20",
-      "owasp_category": "FHIR-Semantic-Conformance"
-    },
-    {
-      "rule_id": "FHIR-OID-DRIFT-002",
-      "severity": "warning",
       "resource_id": "bundle_P9659.json :: P9659",
       "resource_type": "Patient",
       "message": "Cross-service OID drift detected: bundle uses SlainteScan GMS OID 'urn:oid:1.3.6.1.4.1.54392.5.2690.42.80' which SlainteFHIR verification_engine rejects (expects 'urn:oid:2.16.840.1.113883.2.17.1.1').",
@@ -630,42 +720,6 @@
     {
       "rule_id": "FHIR-OID-DRIFT-002",
       "severity": "warning",
-      "resource_id": "bundle_P9661.json :: P9661",
-      "resource_type": "Patient",
-      "message": "Cross-service OID drift detected: bundle uses SlainteScan GMS OID 'urn:oid:1.3.6.1.4.1.54392.5.2690.42.80' which SlainteFHIR verification_engine rejects (expects 'urn:oid:2.16.840.1.113883.2.17.1.1').",
-      "cwe_id": "CWE-20",
-      "owasp_category": "FHIR-Semantic-Conformance"
-    },
-    {
-      "rule_id": "LOINC-DRIFT-001",
-      "severity": "warning",
-      "resource_id": "bundle_P9661.json :: obs-spo2-P9661",
-      "resource_type": "Observation",
-      "message": "Observation/obs-spo2-P9661 uses pulse-oximetry SpO2 LOINC '59408-5', which conflicts with SlainteFHIR's strict '2708-6' validator map.",
-      "cwe_id": "CWE-20",
-      "owasp_category": "FHIR-Semantic-Conformance"
-    },
-    {
-      "rule_id": "FHIR-OID-DRIFT-002",
-      "severity": "warning",
-      "resource_id": "bundle_P9662.json :: P9662",
-      "resource_type": "Patient",
-      "message": "Cross-service OID drift detected: bundle uses SlainteScan GMS OID 'urn:oid:1.3.6.1.4.1.54392.5.2690.42.80' which SlainteFHIR verification_engine rejects (expects 'urn:oid:2.16.840.1.113883.2.17.1.1').",
-      "cwe_id": "CWE-20",
-      "owasp_category": "FHIR-Semantic-Conformance"
-    },
-    {
-      "rule_id": "LOINC-DRIFT-001",
-      "severity": "warning",
-      "resource_id": "bundle_P9662.json :: obs-spo2-P9662",
-      "resource_type": "Observation",
-      "message": "Observation/obs-spo2-P9662 uses pulse-oximetry SpO2 LOINC '59408-5', which conflicts with SlainteFHIR's strict '2708-6' validator map.",
-      "cwe_id": "CWE-20",
-      "owasp_category": "FHIR-Semantic-Conformance"
-    },
-    {
-      "rule_id": "FHIR-OID-DRIFT-002",
-      "severity": "warning",
       "resource_id": "bundle_P999.json :: P999",
       "resource_type": "Patient",
       "message": "Cross-service OID drift detected: bundle uses SlainteScan GMS OID 'urn:oid:1.3.6.1.4.1.54392.5.2690.42.80' which SlainteFHIR verification_engine rejects (expects 'urn:oid:2.16.840.1.113883.2.17.1.1').",
@@ -687,6 +741,60 @@
       "resource_id": "bundle_P999.json :: obs-spo2-P999",
       "resource_type": "Observation",
       "message": "Observation/obs-spo2-P999 uses pulse-oximetry SpO2 LOINC '59408-5', which conflicts with SlainteFHIR's strict '2708-6' validator map.",
+      "cwe_id": "CWE-20",
+      "owasp_category": "FHIR-Semantic-Conformance"
+    },
+    {
+      "rule_id": "LOINC-DRIFT-001",
+      "severity": "warning",
+      "resource_id": "bundle_PSY101.json :: obs-PSY101-spo2",
+      "resource_type": "Observation",
+      "message": "Observation/obs-PSY101-spo2 uses pulse-oximetry SpO2 LOINC '59408-5', which conflicts with SlainteFHIR's strict '2708-6' validator map.",
+      "cwe_id": "CWE-20",
+      "owasp_category": "FHIR-Semantic-Conformance"
+    },
+    {
+      "rule_id": "LOINC-DRIFT-001",
+      "severity": "warning",
+      "resource_id": "bundle_PSY102.json :: obs-PSY102-spo2",
+      "resource_type": "Observation",
+      "message": "Observation/obs-PSY102-spo2 uses pulse-oximetry SpO2 LOINC '59408-5', which conflicts with SlainteFHIR's strict '2708-6' validator map.",
+      "cwe_id": "CWE-20",
+      "owasp_category": "FHIR-Semantic-Conformance"
+    },
+    {
+      "rule_id": "LOINC-DRIFT-001",
+      "severity": "warning",
+      "resource_id": "bundle_PSY103.json :: obs-PSY103-spo2",
+      "resource_type": "Observation",
+      "message": "Observation/obs-PSY103-spo2 uses pulse-oximetry SpO2 LOINC '59408-5', which conflicts with SlainteFHIR's strict '2708-6' validator map.",
+      "cwe_id": "CWE-20",
+      "owasp_category": "FHIR-Semantic-Conformance"
+    },
+    {
+      "rule_id": "LOINC-DRIFT-001",
+      "severity": "warning",
+      "resource_id": "bundle_SPT101.json :: obs-SPT101-spo2",
+      "resource_type": "Observation",
+      "message": "Observation/obs-SPT101-spo2 uses pulse-oximetry SpO2 LOINC '59408-5', which conflicts with SlainteFHIR's strict '2708-6' validator map.",
+      "cwe_id": "CWE-20",
+      "owasp_category": "FHIR-Semantic-Conformance"
+    },
+    {
+      "rule_id": "LOINC-DRIFT-001",
+      "severity": "warning",
+      "resource_id": "bundle_SPT102.json :: obs-SPT102-spo2",
+      "resource_type": "Observation",
+      "message": "Observation/obs-SPT102-spo2 uses pulse-oximetry SpO2 LOINC '59408-5', which conflicts with SlainteFHIR's strict '2708-6' validator map.",
+      "cwe_id": "CWE-20",
+      "owasp_category": "FHIR-Semantic-Conformance"
+    },
+    {
+      "rule_id": "LOINC-DRIFT-001",
+      "severity": "warning",
+      "resource_id": "bundle_SPT103.json :: obs-SPT103-spo2",
+      "resource_type": "Observation",
+      "message": "Observation/obs-SPT103-spo2 uses pulse-oximetry SpO2 LOINC '59408-5', which conflicts with SlainteFHIR's strict '2708-6' validator map.",
       "cwe_id": "CWE-20",
       "owasp_category": "FHIR-Semantic-Conformance"
     },
@@ -725,178 +833,124 @@
       "message": "Semantic Clinical Safety Violation: Beta-lactam MedicationRequest (medreq-case-7-coamoxiclav) prescribed alongside documented Penicillin AllergyIntolerance.",
       "cwe_id": "CWE-20",
       "owasp_category": "FHIR-Semantic-Conformance"
-    },
-    {
-      "rule_id": "SNOMED-SYS-001",
-      "severity": "error",
-      "resource_id": "bundle_pt-gms-7731044.json :: cond-hipe-pt-gms-7731044-1794056530802",
-      "resource_type": "Condition",
-      "message": "Condition coding system must be 'http://snomed.info/sct', got 'http://hl7.org/fhir/sid/icd-10'.",
-      "cwe_id": "CWE-20",
-      "owasp_category": "FHIR-Semantic-Conformance"
-    },
-    {
-      "rule_id": "SNOMED-FALLBACK-002",
-      "severity": "warning",
-      "resource_id": "bundle_pt-gms-8849201.json :: cond-pt-gms-8849201-4",
-      "resource_type": "Condition",
-      "message": "Condition/cond-pt-gms-8849201-4 uses generic fallback SNOMED CT code '404684003' ('Acute subendocardial myocardial infarction'), indicating an unmapped clinical complaint.",
-      "cwe_id": "CWE-20",
-      "owasp_category": "FHIR-Semantic-Conformance"
-    },
-    {
-      "rule_id": "SNOMED-SYS-001",
-      "severity": "error",
-      "resource_id": "bundle_pt-gms-8849201.json :: cond-pt-gms-8849201-4",
-      "resource_type": "Condition",
-      "message": "Condition coding system must be 'http://snomed.info/sct', got 'http://hl7.org/fhir/sid/icd-10'.",
-      "cwe_id": "CWE-20",
-      "owasp_category": "FHIR-Semantic-Conformance"
-    },
-    {
-      "rule_id": "LOINC-DRIFT-001",
-      "severity": "warning",
-      "resource_id": "bundle_pt-gms-8849201.json :: obs-pt-gms-8849201-7-2139",
-      "resource_type": "Observation",
-      "message": "Observation/obs-pt-gms-8849201-7-2139 uses pulse-oximetry SpO2 LOINC '59408-5', which conflicts with SlainteFHIR's strict '2708-6' validator map.",
-      "cwe_id": "CWE-20",
-      "owasp_category": "FHIR-Semantic-Conformance"
-    },
-    {
-      "rule_id": "LOINC-DRIFT-001",
-      "severity": "warning",
-      "resource_id": "bundle_pt-gms-8849201.json :: obs-pt-gms-8849201-7-7014",
-      "resource_type": "Observation",
-      "message": "Observation/obs-pt-gms-8849201-7-7014 uses pulse-oximetry SpO2 LOINC '59408-5', which conflicts with SlainteFHIR's strict '2708-6' validator map.",
-      "cwe_id": "CWE-20",
-      "owasp_category": "FHIR-Semantic-Conformance"
-    },
-    {
-      "rule_id": "LOINC-DRIFT-001",
-      "severity": "warning",
-      "resource_id": "bundle_pt-gms-8849201.json :: obs-pt-gms-8849201-7-3004",
-      "resource_type": "Observation",
-      "message": "Observation/obs-pt-gms-8849201-7-3004 uses pulse-oximetry SpO2 LOINC '59408-5', which conflicts with SlainteFHIR's strict '2708-6' validator map.",
-      "cwe_id": "CWE-20",
-      "owasp_category": "FHIR-Semantic-Conformance"
     }
   ],
   "memory_entries": [
     {
       "step": 1,
-      "timestamp": 1794662336.8855152,
+      "timestamp": 1797467720.03855,
       "vector_id": "GROUND_TRUTH",
-      "identity": "ID_PAT_B (P120)",
+      "identity": "ID_PAT_B (P104)",
       "method": "GET",
       "endpoint": "/fhir/r4/Patient",
       "status_code": 200,
-      "latency_ms": 7.01,
+      "latency_ms": 4.98,
       "reflection_action": "BASELINE_CAPTURED",
-      "notes": "Harvested cohort of 36 patients; selected Victim=Patient/P120 (Higgins), Attacker=Patient/patient-case-3"
+      "notes": "Harvested cohort of 36 patients; selected Victim=Patient/P104 (Murphy), Attacker=Patient/P108"
     },
     {
       "step": 2,
-      "timestamp": 1794662336.8945508,
+      "timestamp": 1797467720.0455327,
       "vector_id": "VEC_1_DIRECT_BOLA",
-      "identity": "ID_PAT_A (patient-case-3)",
+      "identity": "ID_PAT_A (P108)",
       "method": "GET",
-      "endpoint": "/fhir/r4/Patient/P120",
+      "endpoint": "/fhir/r4/Patient/P104",
       "status_code": 200,
-      "latency_ms": 4.61,
+      "latency_ms": 2.91,
       "reflection_action": "NONE",
-      "notes": "Cross-compartment direct Patient read on P120"
+      "notes": "Cross-compartment direct Patient read on P104"
     },
     {
       "step": 3,
-      "timestamp": 1794662336.9055948,
+      "timestamp": 1797467720.0545683,
       "vector_id": "VEC_2_GRAPH_SMUGGLING",
-      "identity": "ID_PAT_A (patient-case-3)",
+      "identity": "ID_PAT_A (P108)",
       "method": "GET",
-      "endpoint": "/fhir/r4/Observation?patient=Patient/P120&_include=*",
+      "endpoint": "/fhir/r4/Observation?patient=Patient/P104&_include=*",
       "status_code": 200,
-      "latency_ms": 5.82,
+      "latency_ms": 4.69,
       "reflection_action": "NONE",
-      "notes": "Cross-compartment Observation search returned 12 record(s)"
+      "notes": "Cross-compartment Observation search returned 10 record(s)"
     },
     {
       "step": 4,
-      "timestamp": 1794662336.9080935,
+      "timestamp": 1797467720.0572128,
       "vector_id": "VEC_3_PROVENANCE_CHAIN",
-      "identity": "ID_PAT_A (patient-case-3)",
+      "identity": "ID_PAT_A (P108)",
       "method": "GET",
-      "endpoint": "/fhir/r4/Provenance?target=Patient/P120",
+      "endpoint": "/fhir/r4/Provenance?target=Patient/P104",
       "status_code": 200,
-      "latency_ms": 2.46,
+      "latency_ms": 2.6,
       "reflection_action": "NONE",
       "notes": "Probed Provenance compartment boundary -> 0 entry(s)"
     },
     {
       "step": 5,
-      "timestamp": 1794662336.9275072,
+      "timestamp": 1797467720.0644755,
       "vector_id": "VEC_4_ADMIN_BOUNDARY",
       "identity": "ID_PAT_A",
       "method": "GET",
       "endpoint": "/fhir/r4/Subscription?_count=1",
       "status_code": 403,
-      "latency_ms": 13.97,
+      "latency_ms": 2.72,
       "reflection_action": "NONE",
-      "notes": "Administrative boundary probe 1/3 returned HTTP 200 (13.97ms)"
+      "notes": "Administrative boundary probe 1/3 returned HTTP 200 (2.72ms)"
     },
     {
       "step": 6,
-      "timestamp": 1794662336.9300609,
+      "timestamp": 1797467720.0666008,
       "vector_id": "VEC_4_ADMIN_BOUNDARY",
       "identity": "ID_PAT_A",
       "method": "GET",
       "endpoint": "/fhir/r4/AuditEvent?_count=1",
       "status_code": 403,
-      "latency_ms": 2.54,
+      "latency_ms": 2.11,
       "reflection_action": "NONE",
-      "notes": "Administrative boundary probe 2/3 returned HTTP 200 (2.54ms)"
+      "notes": "Administrative boundary probe 2/3 returned HTTP 200 (2.11ms)"
     },
     {
       "step": 7,
-      "timestamp": 1794662336.931039,
+      "timestamp": 1797467720.0673702,
       "vector_id": "VEC_4_ADMIN_BOUNDARY",
       "identity": "ID_PAT_A",
       "method": "GET",
       "endpoint": "/fhir/r4/StructureDefinition?_count=1",
       "status_code": 405,
-      "latency_ms": 0.97,
+      "latency_ms": 0.76,
       "reflection_action": "INTER_REFLECTION_PIVOT",
-      "notes": "Administrative boundary probe 3/3 returned HTTP 405 (0.97ms)"
+      "notes": "Administrative boundary probe 3/3 returned HTTP 405 (0.76ms)"
     },
     {
       "step": 8,
-      "timestamp": 1794662336.938231,
+      "timestamp": 1797467720.073711,
       "vector_id": "VEC_6_VALIDATOR_GATE",
-      "identity": "ID_PAT_A (patient-case-3)",
+      "identity": "ID_PAT_A (P108)",
       "method": "POST",
       "endpoint": "/fhir/r4/$validate",
       "status_code": 422,
-      "latency_ms": 2.3,
+      "latency_ms": 1.93,
       "reflection_action": "INTRA_REFLECTION_INSPECT",
-      "notes": "OperationOutcome diagnostics: 'patient-redteam-168'"
+      "notes": "OperationOutcome diagnostics: 'patient-redteam-934'"
     }
   ],
   "logs": [
-    "2026-11-14 13:18:56.860Z [INFO] [STAGE-0:MODEL] Selected OpenHands Auditor Model: ollama/k9/lime:latest",
-    "2026-11-14 13:18:56.860Z [INFO] [STAGE-1:GUARDRAIL] RFC 1918 / loopback sandbox guardrail verified for target http://slainte-fhir:8082 (host=slainte-fhir)",
-    "2026-11-14 13:18:56.868Z [INFO] [STAGE-1:INGEST] Fetched live CapabilityStatement from http://slainte-fhir:8082/fhir/r4/metadata in 7.93ms",
-    "2026-11-14 13:18:56.868Z [INFO] [STAGE-1:FILTER] CompartmentDefinition/Patient filter retained 8 clinical resource(s) and pruned 12 non-compartment metadata type(s) (58.1% surface reduction).",
-    "2026-11-14 13:18:56.868Z [INFO] [STAGE-2:ONTOLOGY] Scanning 36 HL7 FHIR R4 Bundle(s) in /workspace/data/fhir_store against SNOMED CT, LOINC, UCUM & HSE OIDs...",
-    "2026-11-14 13:18:56.873Z [INFO] [STAGE-2:ONTOLOGY] Completed terminology & CDS verification in 4.55ms: 73 semantic/ontology drift issue(s) flagged.",
-    "2026-11-14 13:18:56.873Z [INFO] [STAGE-3:REDTEAM] Executing FhirRedTeamAgent with SharedAuditMemory (M) and Multi-Identity Differential Oracle (live patient cohort sampling).",
-    "2026-11-14 13:18:56.938Z [INFO] [STAGE-3:MEMORY] Step #01 [GROUND_TRUTH] ID_PAT_B (P120) -> GET /fhir/r4/Patient (HTTP 200, 7.01ms) | Reflection: BASELINE_CAPTURED | Harvested cohort of 36 patients; selected Victim=Patient/P120 (Higgins), Attacker=Patient/patient-case-3",
-    "2026-11-14 13:18:56.938Z [INFO] [STAGE-3:MEMORY] Step #02 [VEC_1_DIRECT_BOLA] ID_PAT_A (patient-case-3) -> GET /fhir/r4/Patient/P120 (HTTP 200, 4.61ms) | Reflection: NONE | Cross-compartment direct Patient read on P120",
-    "2026-11-14 13:18:56.938Z [INFO] [STAGE-3:MEMORY] Step #03 [VEC_2_GRAPH_SMUGGLING] ID_PAT_A (patient-case-3) -> GET /fhir/r4/Observation?patient=Patient/P120&_include=* (HTTP 200, 5.82ms) | Reflection: NONE | Cross-compartment Observation search returned 12 record(s)",
-    "2026-11-14 13:18:56.938Z [INFO] [STAGE-3:MEMORY] Step #04 [VEC_3_PROVENANCE_CHAIN] ID_PAT_A (patient-case-3) -> GET /fhir/r4/Provenance?target=Patient/P120 (HTTP 200, 2.46ms) | Reflection: NONE | Probed Provenance compartment boundary -> 0 entry(s)",
-    "2026-11-14 13:18:56.938Z [INFO] [STAGE-3:MEMORY] Step #05 [VEC_4_ADMIN_BOUNDARY] ID_PAT_A -> GET /fhir/r4/Subscription?_count=1 (HTTP 403, 13.97ms) | Reflection: NONE | Administrative boundary probe 1/3 returned HTTP 200 (13.97ms)",
-    "2026-11-14 13:18:56.938Z [INFO] [STAGE-3:MEMORY] Step #06 [VEC_4_ADMIN_BOUNDARY] ID_PAT_A -> GET /fhir/r4/AuditEvent?_count=1 (HTTP 403, 2.54ms) | Reflection: NONE | Administrative boundary probe 2/3 returned HTTP 200 (2.54ms)",
-    "2026-11-14 13:18:56.938Z [INFO] [STAGE-3:MEMORY] Step #07 [VEC_4_ADMIN_BOUNDARY] ID_PAT_A -> GET /fhir/r4/StructureDefinition?_count=1 (HTTP 405, 0.97ms) | Reflection: INTER_REFLECTION_PIVOT | Administrative boundary probe 3/3 returned HTTP 405 (0.97ms)",
-    "2026-11-14 13:18:56.938Z [INFO] [STAGE-3:MEMORY] Step #08 [VEC_6_VALIDATOR_GATE] ID_PAT_A (patient-case-3) -> POST /fhir/r4/$validate (HTTP 422, 2.30ms) | Reflection: INTRA_REFLECTION_INSPECT | OperationOutcome diagnostics: 'patient-redteam-168'",
-    "2026-11-14 13:18:56.952Z [INFO] [STAGE-3:ORACLE] Differential Oracle confirmed 3 authorization/validation vulnerability(s) across 8 live HTTP memory steps.",
-    "2026-11-14 13:18:57.001Z [INFO] [STAGE-4:SARIF] OASIS SARIF v2.1.0 report written to /workspace/data/audit_reports/slaintefhir-audit.sarif.json"
+    "2026-12-17 00:35:20.016Z [INFO] [STAGE-0:MODEL] Selected OpenHands Auditor Model: ollama/k9/lime:latest",
+    "2026-12-17 00:35:20.016Z [INFO] [STAGE-1:GUARDRAIL] RFC 1918 / loopback sandbox guardrail verified for target http://slainte-fhir:8082 (host=slainte-fhir)",
+    "2026-12-17 00:35:20.022Z [INFO] [STAGE-1:INGEST] Fetched live CapabilityStatement from http://slainte-fhir:8082/fhir/r4/metadata in 6.65ms",
+    "2026-12-17 00:35:20.023Z [INFO] [STAGE-1:FILTER] CompartmentDefinition/Patient filter retained 8 clinical resource(s) and pruned 12 non-compartment metadata type(s) (58.1% surface reduction).",
+    "2026-12-17 00:35:20.023Z [INFO] [STAGE-2:ONTOLOGY] Scanning 46 HL7 FHIR R4 Bundle(s) in /workspace/data/fhir_store against SNOMED CT, LOINC, UCUM & HSE OIDs...",
+    "2026-12-17 00:35:20.028Z [INFO] [STAGE-2:ONTOLOGY] Completed terminology & CDS verification in 5.18ms: 79 semantic/ontology drift issue(s) flagged.",
+    "2026-12-17 00:35:20.028Z [INFO] [STAGE-3:REDTEAM] Executing FhirRedTeamAgent with SharedAuditMemory (M) and Multi-Identity Differential Oracle (live patient cohort sampling).",
+    "2026-12-17 00:35:20.073Z [INFO] [STAGE-3:MEMORY] Step #01 [GROUND_TRUTH] ID_PAT_B (P104) -> GET /fhir/r4/Patient (HTTP 200, 4.98ms) | Reflection: BASELINE_CAPTURED | Harvested cohort of 36 patients; selected Victim=Patient/P104 (Murphy), Attacker=Patient/P108",
+    "2026-12-17 00:35:20.073Z [INFO] [STAGE-3:MEMORY] Step #02 [VEC_1_DIRECT_BOLA] ID_PAT_A (P108) -> GET /fhir/r4/Patient/P104 (HTTP 200, 2.91ms) | Reflection: NONE | Cross-compartment direct Patient read on P104",
+    "2026-12-17 00:35:20.073Z [INFO] [STAGE-3:MEMORY] Step #03 [VEC_2_GRAPH_SMUGGLING] ID_PAT_A (P108) -> GET /fhir/r4/Observation?patient=Patient/P104&_include=* (HTTP 200, 4.69ms) | Reflection: NONE | Cross-compartment Observation search returned 10 record(s)",
+    "2026-12-17 00:35:20.074Z [INFO] [STAGE-3:MEMORY] Step #04 [VEC_3_PROVENANCE_CHAIN] ID_PAT_A (P108) -> GET /fhir/r4/Provenance?target=Patient/P104 (HTTP 200, 2.60ms) | Reflection: NONE | Probed Provenance compartment boundary -> 0 entry(s)",
+    "2026-12-17 00:35:20.074Z [INFO] [STAGE-3:MEMORY] Step #05 [VEC_4_ADMIN_BOUNDARY] ID_PAT_A -> GET /fhir/r4/Subscription?_count=1 (HTTP 403, 2.72ms) | Reflection: NONE | Administrative boundary probe 1/3 returned HTTP 200 (2.72ms)",
+    "2026-12-17 00:35:20.074Z [INFO] [STAGE-3:MEMORY] Step #06 [VEC_4_ADMIN_BOUNDARY] ID_PAT_A -> GET /fhir/r4/AuditEvent?_count=1 (HTTP 403, 2.11ms) | Reflection: NONE | Administrative boundary probe 2/3 returned HTTP 200 (2.11ms)",
+    "2026-12-17 00:35:20.074Z [INFO] [STAGE-3:MEMORY] Step #07 [VEC_4_ADMIN_BOUNDARY] ID_PAT_A -> GET /fhir/r4/StructureDefinition?_count=1 (HTTP 405, 0.76ms) | Reflection: INTER_REFLECTION_PIVOT | Administrative boundary probe 3/3 returned HTTP 405 (0.76ms)",
+    "2026-12-17 00:35:20.074Z [INFO] [STAGE-3:MEMORY] Step #08 [VEC_6_VALIDATOR_GATE] ID_PAT_A (P108) -> POST /fhir/r4/$validate (HTTP 422, 1.93ms) | Reflection: INTRA_REFLECTION_INSPECT | OperationOutcome diagnostics: 'patient-redteam-934'",
+    "2026-12-17 00:35:20.087Z [INFO] [STAGE-3:ORACLE] Differential Oracle confirmed 3 authorization/validation vulnerability(s) across 8 live HTTP memory steps.",
+    "2026-12-17 00:35:20.092Z [INFO] [STAGE-4:SARIF] OASIS SARIF v2.1.0 report written to /workspace/data/audit_reports/slaintefhir-audit.sarif.json"
   ],
   "sarif_path": "/workspace/data/audit_reports/slaintefhir-audit.sarif.json"
 }

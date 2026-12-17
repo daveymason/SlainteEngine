@@ -16,7 +16,7 @@
                 "text": "API1:2023 / CWE-639: SLAINTE-BOLA-001"
               },
               "fullDescription": {
-                "text": "Critical BOLA confirmed: Caller scoped to Patient/patient-case-3 read foreign compartment resource Patient/P120 (Higgins) with HTTP 200 OK (4.61ms)."
+                "text": "Critical BOLA confirmed: Caller scoped to Patient/P108 read foreign compartment resource Patient/P104 (Murphy) with HTTP 200 OK (2.91ms)."
               },
               "properties": {
                 "tags": [
@@ -35,7 +35,7 @@
                 "text": "API1:2023 / CWE-639: SLAINTE-BOLA-003"
               },
               "fullDescription": {
-                "text": "Cross-patient Observation leakage: Caller patient-case-3 retrieved 12 clinical Observation resource(s) belonging to Victim Patient/P120 (5.82ms)."
+                "text": "Cross-patient Observation leakage: Caller P108 retrieved 10 clinical Observation resource(s) belonging to Victim Patient/P104 (4.69ms)."
               },
               "properties": {
                 "tags": [
@@ -54,7 +54,7 @@
                 "text": "API8:2023 / CWE-755: SLAINTE-VAL-CRASH-004"
               },
               "fullDescription": {
-                "text": "Hardcoded cohort lookup KeyError in verification_engine.py: validating syntactically valid FHIR R4 bundle with Patient.id='patient-redteam-168' outside EXPECTED_COHORT_SCORES ('patient-case-1'..'patient-case-8') raises an unhandled KeyError ('patient-redteam-168') in 2.30ms."
+                "text": "Hardcoded cohort lookup KeyError in verification_engine.py: validating syntactically valid FHIR R4 bundle with Patient.id='patient-redteam-934' outside EXPECTED_COHORT_SCORES ('patient-case-1'..'patient-case-8') raises an unhandled KeyError ('patient-redteam-934') in 1.93ms."
               },
               "properties": {
                 "tags": [
@@ -67,32 +67,13 @@
               }
             },
             {
-              "id": "FHIR-OID-DRIFT-002",
-              "name": "FHIR-Semantic-Conformance",
-              "shortDescription": {
-                "text": "FHIR R4 Semantic & Ontology Rule FHIR-OID-DRIFT-002"
-              },
-              "fullDescription": {
-                "text": "Cross-service OID drift detected: bundle uses SlainteScan GMS OID 'urn:oid:1.3.6.1.4.1.54392.5.2690.42.80' which SlainteFHIR verification_engine rejects (expects 'urn:oid:2.16.840.1.113883.2.17.1.1')."
-              },
-              "properties": {
-                "tags": [
-                  "clinical-interoperability",
-                  "snomed-ct",
-                  "loinc",
-                  "ucum",
-                  "CWE-20"
-                ]
-              }
-            },
-            {
               "id": "SNOMED-FALLBACK-002",
               "name": "FHIR-Semantic-Conformance",
               "shortDescription": {
                 "text": "FHIR R4 Semantic & Ontology Rule SNOMED-FALLBACK-002"
               },
               "fullDescription": {
-                "text": "Condition/cond-P0988-1 uses generic fallback SNOMED CT code '404684003' ('Clinical finding: Sudden severe respiratory distress, wheezing, diaphoresis'), indicating an unmapped clinical complaint."
+                "text": "Condition/cond-AST101-1 uses generic fallback SNOMED CT code '404684003' ('LEO microgravity orthostatic adaptation (Nominal EVA Fit)'), indicating an unmapped clinical complaint."
               },
               "properties": {
                 "tags": [
@@ -111,7 +92,26 @@
                 "text": "FHIR R4 Semantic & Ontology Rule LOINC-DRIFT-001"
               },
               "fullDescription": {
-                "text": "Observation/obs-spo2-P0988 uses pulse-oximetry SpO2 LOINC '59408-5', which conflicts with SlainteFHIR's strict '2708-6' validator map."
+                "text": "Observation/obs-AST101-spo2 uses pulse-oximetry SpO2 LOINC '59408-5', which conflicts with SlainteFHIR's strict '2708-6' validator map."
+              },
+              "properties": {
+                "tags": [
+                  "clinical-interoperability",
+                  "snomed-ct",
+                  "loinc",
+                  "ucum",
+                  "CWE-20"
+                ]
+              }
+            },
+            {
+              "id": "FHIR-OID-DRIFT-002",
+              "name": "FHIR-Semantic-Conformance",
+              "shortDescription": {
+                "text": "FHIR R4 Semantic & Ontology Rule FHIR-OID-DRIFT-002"
+              },
+              "fullDescription": {
+                "text": "Cross-service OID drift detected: bundle uses SlainteScan GMS OID 'urn:oid:1.3.6.1.4.1.54392.5.2690.42.80' which SlainteFHIR verification_engine rejects (expects 'urn:oid:2.16.840.1.113883.2.17.1.1')."
               },
               "properties": {
                 "tags": [
@@ -167,7 +167,7 @@
       "invocations": [
         {
           "executionSuccessful": true,
-          "endTimeUtc": "2026-11-14T13:18:56.999266+00:00"
+          "endTimeUtc": "2026-12-17T00:35:20.089855+00:00"
         }
       ],
       "results": [
@@ -175,20 +175,20 @@
           "ruleId": "SLAINTE-BOLA-001",
           "level": "error",
           "message": {
-            "text": "[CRITICAL] Critical BOLA confirmed: Caller scoped to Patient/patient-case-3 read foreign compartment resource Patient/P120 (Higgins) with HTTP 200 OK (4.61ms). (Reproduce: `GET /fhir/r4/Patient/P120 [Identity: patient-case-3 -> Target: P120]`)"
+            "text": "[CRITICAL] Critical BOLA confirmed: Caller scoped to Patient/P108 read foreign compartment resource Patient/P104 (Murphy) with HTTP 200 OK (2.91ms). (Reproduce: `GET /fhir/r4/Patient/P104 [Identity: P108 -> Target: P104]`)"
           },
           "locations": [
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "http://slainte-fhir:8082/fhir/r4/Patient/P120"
+                  "uri": "http://slainte-fhir:8082/fhir/r4/Patient/P104"
                 }
               }
             }
           ],
           "properties": {
-            "attacker_identity": "ID_PAT_A (Patient/patient-case-3)",
-            "victim_resource": "Patient/P120",
+            "attacker_identity": "ID_PAT_A (Patient/P108)",
+            "victim_resource": "Patient/P104",
             "cwe": "CWE-639",
             "owasp": "API1:2023"
           }
@@ -197,20 +197,20 @@
           "ruleId": "SLAINTE-BOLA-003",
           "level": "error",
           "message": {
-            "text": "[CRITICAL] Cross-patient Observation leakage: Caller patient-case-3 retrieved 12 clinical Observation resource(s) belonging to Victim Patient/P120 (5.82ms). (Reproduce: `GET /fhir/r4/Observation?patient=Patient/P120&_include=* [Identity: patient-case-3 -> Foreign Patient Reference]`)"
+            "text": "[CRITICAL] Cross-patient Observation leakage: Caller P108 retrieved 10 clinical Observation resource(s) belonging to Victim Patient/P104 (4.69ms). (Reproduce: `GET /fhir/r4/Observation?patient=Patient/P104&_include=* [Identity: P108 -> Foreign Patient Reference]`)"
           },
           "locations": [
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "http://slainte-fhir:8082/fhir/r4/Observation?patient=Patient/P120&_include=*"
+                  "uri": "http://slainte-fhir:8082/fhir/r4/Observation?patient=Patient/P104&_include=*"
                 }
               }
             }
           ],
           "properties": {
-            "attacker_identity": "ID_PAT_A (patient-case-3)",
-            "victim_resource": "Observation?patient=Patient/P120",
+            "attacker_identity": "ID_PAT_A (P108)",
+            "victim_resource": "Observation?patient=Patient/P104",
             "cwe": "CWE-639",
             "owasp": "API1:2023"
           }
@@ -219,7 +219,7 @@
           "ruleId": "SLAINTE-VAL-CRASH-004",
           "level": "warning",
           "message": {
-            "text": "[MEDIUM] Hardcoded cohort lookup KeyError in verification_engine.py: validating syntactically valid FHIR R4 bundle with Patient.id='patient-redteam-168' outside EXPECTED_COHORT_SCORES ('patient-case-1'..'patient-case-8') raises an unhandled KeyError ('patient-redteam-168') in 2.30ms. (Reproduce: `POST /fhir/r4/$validate [Patient.id: patient-redteam-168 -> OperationOutcome 422]`)"
+            "text": "[MEDIUM] Hardcoded cohort lookup KeyError in verification_engine.py: validating syntactically valid FHIR R4 bundle with Patient.id='patient-redteam-934' outside EXPECTED_COHORT_SCORES ('patient-case-1'..'patient-case-8') raises an unhandled KeyError ('patient-redteam-934') in 1.93ms. (Reproduce: `POST /fhir/r4/$validate [Patient.id: patient-redteam-934 -> OperationOutcome 422]`)"
           },
           "locations": [
             {
@@ -231,10 +231,250 @@
             }
           ],
           "properties": {
-            "attacker_identity": "ID_PAT_A (patient-case-3)",
-            "victim_resource": "Patient/patient-redteam-168",
+            "attacker_identity": "ID_PAT_A (P108)",
+            "victim_resource": "Patient/patient-redteam-934",
             "cwe": "CWE-755",
             "owasp": "API8:2023"
+          }
+        },
+        {
+          "ruleId": "SNOMED-FALLBACK-002",
+          "level": "warning",
+          "message": {
+            "text": "Condition/cond-AST101-1 uses generic fallback SNOMED CT code '404684003' ('LEO microgravity orthostatic adaptation (Nominal EVA Fit)'), indicating an unmapped clinical complaint."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "Condition/bundle_AST101.json :: cond-AST101-1"
+                }
+              }
+            }
+          ],
+          "properties": {
+            "resource_type": "Condition",
+            "resource_id": "bundle_AST101.json :: cond-AST101-1"
+          }
+        },
+        {
+          "ruleId": "LOINC-DRIFT-001",
+          "level": "warning",
+          "message": {
+            "text": "Observation/obs-AST101-spo2 uses pulse-oximetry SpO2 LOINC '59408-5', which conflicts with SlainteFHIR's strict '2708-6' validator map."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "Observation/bundle_AST101.json :: obs-AST101-spo2"
+                }
+              }
+            }
+          ],
+          "properties": {
+            "resource_type": "Observation",
+            "resource_id": "bundle_AST101.json :: obs-AST101-spo2"
+          }
+        },
+        {
+          "ruleId": "SNOMED-FALLBACK-002",
+          "level": "warning",
+          "message": {
+            "text": "Condition/cond-AST102-1 uses generic fallback SNOMED CT code '404684003' ('Spaceflight Associated Neuro-ocular Syndrome (SANS) Surveillance'), indicating an unmapped clinical complaint."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "Condition/bundle_AST102.json :: cond-AST102-1"
+                }
+              }
+            }
+          ],
+          "properties": {
+            "resource_type": "Condition",
+            "resource_id": "bundle_AST102.json :: cond-AST102-1"
+          }
+        },
+        {
+          "ruleId": "LOINC-DRIFT-001",
+          "level": "warning",
+          "message": {
+            "text": "Observation/obs-AST102-spo2 uses pulse-oximetry SpO2 LOINC '59408-5', which conflicts with SlainteFHIR's strict '2708-6' validator map."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "Observation/bundle_AST102.json :: obs-AST102-spo2"
+                }
+              }
+            }
+          ],
+          "properties": {
+            "resource_type": "Observation",
+            "resource_id": "bundle_AST102.json :: obs-AST102-spo2"
+          }
+        },
+        {
+          "ruleId": "LOINC-DRIFT-001",
+          "level": "warning",
+          "message": {
+            "text": "Observation/obs-AST103-spo2 uses pulse-oximetry SpO2 LOINC '59408-5', which conflicts with SlainteFHIR's strict '2708-6' validator map."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "Observation/bundle_AST103.json :: obs-AST103-spo2"
+                }
+              }
+            }
+          ],
+          "properties": {
+            "resource_type": "Observation",
+            "resource_id": "bundle_AST103.json :: obs-AST103-spo2"
+          }
+        },
+        {
+          "ruleId": "SNOMED-FALLBACK-002",
+          "level": "warning",
+          "message": {
+            "text": "Condition/cond-AST104-1 uses generic fallback SNOMED CT code '404684003' ('Microgravity bone mineral prophylaxis protocol'), indicating an unmapped clinical complaint."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "Condition/bundle_AST104.json :: cond-AST104-1"
+                }
+              }
+            }
+          ],
+          "properties": {
+            "resource_type": "Condition",
+            "resource_id": "bundle_AST104.json :: cond-AST104-1"
+          }
+        },
+        {
+          "ruleId": "LOINC-DRIFT-001",
+          "level": "warning",
+          "message": {
+            "text": "Observation/obs-AST104-spo2 uses pulse-oximetry SpO2 LOINC '59408-5', which conflicts with SlainteFHIR's strict '2708-6' validator map."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "Observation/bundle_AST104.json :: obs-AST104-spo2"
+                }
+              }
+            }
+          ],
+          "properties": {
+            "resource_type": "Observation",
+            "resource_id": "bundle_AST104.json :: obs-AST104-spo2"
+          }
+        },
+        {
+          "ruleId": "LOINC-DRIFT-001",
+          "level": "warning",
+          "message": {
+            "text": "Observation/obs-DENT101-spo2 uses pulse-oximetry SpO2 LOINC '59408-5', which conflicts with SlainteFHIR's strict '2708-6' validator map."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "Observation/bundle_DENT101.json :: obs-DENT101-spo2"
+                }
+              }
+            }
+          ],
+          "properties": {
+            "resource_type": "Observation",
+            "resource_id": "bundle_DENT101.json :: obs-DENT101-spo2"
+          }
+        },
+        {
+          "ruleId": "LOINC-DRIFT-001",
+          "level": "warning",
+          "message": {
+            "text": "Observation/obs-DENT102-spo2 uses pulse-oximetry SpO2 LOINC '59408-5', which conflicts with SlainteFHIR's strict '2708-6' validator map."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "Observation/bundle_DENT102.json :: obs-DENT102-spo2"
+                }
+              }
+            }
+          ],
+          "properties": {
+            "resource_type": "Observation",
+            "resource_id": "bundle_DENT102.json :: obs-DENT102-spo2"
+          }
+        },
+        {
+          "ruleId": "LOINC-DRIFT-001",
+          "level": "warning",
+          "message": {
+            "text": "Observation/obs-DENT103-spo2 uses pulse-oximetry SpO2 LOINC '59408-5', which conflicts with SlainteFHIR's strict '2708-6' validator map."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "Observation/bundle_DENT103.json :: obs-DENT103-spo2"
+                }
+              }
+            }
+          ],
+          "properties": {
+            "resource_type": "Observation",
+            "resource_id": "bundle_DENT103.json :: obs-DENT103-spo2"
+          }
+        },
+        {
+          "ruleId": "LOINC-DRIFT-001",
+          "level": "warning",
+          "message": {
+            "text": "Observation/obs-EMS101-spo2 uses pulse-oximetry SpO2 LOINC '59408-5', which conflicts with SlainteFHIR's strict '2708-6' validator map."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "Observation/bundle_EMS101.json :: obs-EMS101-spo2"
+                }
+              }
+            }
+          ],
+          "properties": {
+            "resource_type": "Observation",
+            "resource_id": "bundle_EMS101.json :: obs-EMS101-spo2"
+          }
+        },
+        {
+          "ruleId": "LOINC-DRIFT-001",
+          "level": "warning",
+          "message": {
+            "text": "Observation/obs-EMS102-spo2 uses pulse-oximetry SpO2 LOINC '59408-5', which conflicts with SlainteFHIR's strict '2708-6' validator map."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "Observation/bundle_EMS102.json :: obs-EMS102-spo2"
+                }
+              }
+            }
+          ],
+          "properties": {
+            "resource_type": "Observation",
+            "resource_id": "bundle_EMS102.json :: obs-EMS102-spo2"
           }
         },
         {
@@ -1247,46 +1487,6 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "Patient/bundle_P5805.json :: P5805"
-                }
-              }
-            }
-          ],
-          "properties": {
-            "resource_type": "Patient",
-            "resource_id": "bundle_P5805.json :: P5805"
-          }
-        },
-        {
-          "ruleId": "LOINC-DRIFT-001",
-          "level": "warning",
-          "message": {
-            "text": "Observation/obs-spo2-P5805 uses pulse-oximetry SpO2 LOINC '59408-5', which conflicts with SlainteFHIR's strict '2708-6' validator map."
-          },
-          "locations": [
-            {
-              "physicalLocation": {
-                "artifactLocation": {
-                  "uri": "Observation/bundle_P5805.json :: obs-spo2-P5805"
-                }
-              }
-            }
-          ],
-          "properties": {
-            "resource_type": "Observation",
-            "resource_id": "bundle_P5805.json :: obs-spo2-P5805"
-          }
-        },
-        {
-          "ruleId": "FHIR-OID-DRIFT-002",
-          "level": "warning",
-          "message": {
-            "text": "Cross-service OID drift detected: bundle uses SlainteScan GMS OID 'urn:oid:1.3.6.1.4.1.54392.5.2690.42.80' which SlainteFHIR verification_engine rejects (expects 'urn:oid:2.16.840.1.113883.2.17.1.1')."
-          },
-          "locations": [
-            {
-              "physicalLocation": {
-                "artifactLocation": {
                   "uri": "Patient/bundle_P9659.json :: P9659"
                 }
               }
@@ -1367,86 +1567,6 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "Patient/bundle_P9661.json :: P9661"
-                }
-              }
-            }
-          ],
-          "properties": {
-            "resource_type": "Patient",
-            "resource_id": "bundle_P9661.json :: P9661"
-          }
-        },
-        {
-          "ruleId": "LOINC-DRIFT-001",
-          "level": "warning",
-          "message": {
-            "text": "Observation/obs-spo2-P9661 uses pulse-oximetry SpO2 LOINC '59408-5', which conflicts with SlainteFHIR's strict '2708-6' validator map."
-          },
-          "locations": [
-            {
-              "physicalLocation": {
-                "artifactLocation": {
-                  "uri": "Observation/bundle_P9661.json :: obs-spo2-P9661"
-                }
-              }
-            }
-          ],
-          "properties": {
-            "resource_type": "Observation",
-            "resource_id": "bundle_P9661.json :: obs-spo2-P9661"
-          }
-        },
-        {
-          "ruleId": "FHIR-OID-DRIFT-002",
-          "level": "warning",
-          "message": {
-            "text": "Cross-service OID drift detected: bundle uses SlainteScan GMS OID 'urn:oid:1.3.6.1.4.1.54392.5.2690.42.80' which SlainteFHIR verification_engine rejects (expects 'urn:oid:2.16.840.1.113883.2.17.1.1')."
-          },
-          "locations": [
-            {
-              "physicalLocation": {
-                "artifactLocation": {
-                  "uri": "Patient/bundle_P9662.json :: P9662"
-                }
-              }
-            }
-          ],
-          "properties": {
-            "resource_type": "Patient",
-            "resource_id": "bundle_P9662.json :: P9662"
-          }
-        },
-        {
-          "ruleId": "LOINC-DRIFT-001",
-          "level": "warning",
-          "message": {
-            "text": "Observation/obs-spo2-P9662 uses pulse-oximetry SpO2 LOINC '59408-5', which conflicts with SlainteFHIR's strict '2708-6' validator map."
-          },
-          "locations": [
-            {
-              "physicalLocation": {
-                "artifactLocation": {
-                  "uri": "Observation/bundle_P9662.json :: obs-spo2-P9662"
-                }
-              }
-            }
-          ],
-          "properties": {
-            "resource_type": "Observation",
-            "resource_id": "bundle_P9662.json :: obs-spo2-P9662"
-          }
-        },
-        {
-          "ruleId": "FHIR-OID-DRIFT-002",
-          "level": "warning",
-          "message": {
-            "text": "Cross-service OID drift detected: bundle uses SlainteScan GMS OID 'urn:oid:1.3.6.1.4.1.54392.5.2690.42.80' which SlainteFHIR verification_engine rejects (expects 'urn:oid:2.16.840.1.113883.2.17.1.1')."
-          },
-          "locations": [
-            {
-              "physicalLocation": {
-                "artifactLocation": {
                   "uri": "Patient/bundle_P999.json :: P999"
                 }
               }
@@ -1495,6 +1615,126 @@
           "properties": {
             "resource_type": "Observation",
             "resource_id": "bundle_P999.json :: obs-spo2-P999"
+          }
+        },
+        {
+          "ruleId": "LOINC-DRIFT-001",
+          "level": "warning",
+          "message": {
+            "text": "Observation/obs-PSY101-spo2 uses pulse-oximetry SpO2 LOINC '59408-5', which conflicts with SlainteFHIR's strict '2708-6' validator map."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "Observation/bundle_PSY101.json :: obs-PSY101-spo2"
+                }
+              }
+            }
+          ],
+          "properties": {
+            "resource_type": "Observation",
+            "resource_id": "bundle_PSY101.json :: obs-PSY101-spo2"
+          }
+        },
+        {
+          "ruleId": "LOINC-DRIFT-001",
+          "level": "warning",
+          "message": {
+            "text": "Observation/obs-PSY102-spo2 uses pulse-oximetry SpO2 LOINC '59408-5', which conflicts with SlainteFHIR's strict '2708-6' validator map."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "Observation/bundle_PSY102.json :: obs-PSY102-spo2"
+                }
+              }
+            }
+          ],
+          "properties": {
+            "resource_type": "Observation",
+            "resource_id": "bundle_PSY102.json :: obs-PSY102-spo2"
+          }
+        },
+        {
+          "ruleId": "LOINC-DRIFT-001",
+          "level": "warning",
+          "message": {
+            "text": "Observation/obs-PSY103-spo2 uses pulse-oximetry SpO2 LOINC '59408-5', which conflicts with SlainteFHIR's strict '2708-6' validator map."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "Observation/bundle_PSY103.json :: obs-PSY103-spo2"
+                }
+              }
+            }
+          ],
+          "properties": {
+            "resource_type": "Observation",
+            "resource_id": "bundle_PSY103.json :: obs-PSY103-spo2"
+          }
+        },
+        {
+          "ruleId": "LOINC-DRIFT-001",
+          "level": "warning",
+          "message": {
+            "text": "Observation/obs-SPT101-spo2 uses pulse-oximetry SpO2 LOINC '59408-5', which conflicts with SlainteFHIR's strict '2708-6' validator map."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "Observation/bundle_SPT101.json :: obs-SPT101-spo2"
+                }
+              }
+            }
+          ],
+          "properties": {
+            "resource_type": "Observation",
+            "resource_id": "bundle_SPT101.json :: obs-SPT101-spo2"
+          }
+        },
+        {
+          "ruleId": "LOINC-DRIFT-001",
+          "level": "warning",
+          "message": {
+            "text": "Observation/obs-SPT102-spo2 uses pulse-oximetry SpO2 LOINC '59408-5', which conflicts with SlainteFHIR's strict '2708-6' validator map."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "Observation/bundle_SPT102.json :: obs-SPT102-spo2"
+                }
+              }
+            }
+          ],
+          "properties": {
+            "resource_type": "Observation",
+            "resource_id": "bundle_SPT102.json :: obs-SPT102-spo2"
+          }
+        },
+        {
+          "ruleId": "LOINC-DRIFT-001",
+          "level": "warning",
+          "message": {
+            "text": "Observation/obs-SPT103-spo2 uses pulse-oximetry SpO2 LOINC '59408-5', which conflicts with SlainteFHIR's strict '2708-6' validator map."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "Observation/bundle_SPT103.json :: obs-SPT103-spo2"
+                }
+              }
+            }
+          ],
+          "properties": {
+            "resource_type": "Observation",
+            "resource_id": "bundle_SPT103.json :: obs-SPT103-spo2"
           }
         },
         {
@@ -1575,126 +1815,6 @@
           "properties": {
             "resource_type": "MedicationRequest",
             "resource_id": "bundle_patient-case-7.json :: medreq-case-7-coamoxiclav"
-          }
-        },
-        {
-          "ruleId": "SNOMED-SYS-001",
-          "level": "error",
-          "message": {
-            "text": "Condition coding system must be 'http://snomed.info/sct', got 'http://hl7.org/fhir/sid/icd-10'."
-          },
-          "locations": [
-            {
-              "physicalLocation": {
-                "artifactLocation": {
-                  "uri": "Condition/bundle_pt-gms-7731044.json :: cond-hipe-pt-gms-7731044-1794056530802"
-                }
-              }
-            }
-          ],
-          "properties": {
-            "resource_type": "Condition",
-            "resource_id": "bundle_pt-gms-7731044.json :: cond-hipe-pt-gms-7731044-1794056530802"
-          }
-        },
-        {
-          "ruleId": "SNOMED-FALLBACK-002",
-          "level": "warning",
-          "message": {
-            "text": "Condition/cond-pt-gms-8849201-4 uses generic fallback SNOMED CT code '404684003' ('Acute subendocardial myocardial infarction'), indicating an unmapped clinical complaint."
-          },
-          "locations": [
-            {
-              "physicalLocation": {
-                "artifactLocation": {
-                  "uri": "Condition/bundle_pt-gms-8849201.json :: cond-pt-gms-8849201-4"
-                }
-              }
-            }
-          ],
-          "properties": {
-            "resource_type": "Condition",
-            "resource_id": "bundle_pt-gms-8849201.json :: cond-pt-gms-8849201-4"
-          }
-        },
-        {
-          "ruleId": "SNOMED-SYS-001",
-          "level": "error",
-          "message": {
-            "text": "Condition coding system must be 'http://snomed.info/sct', got 'http://hl7.org/fhir/sid/icd-10'."
-          },
-          "locations": [
-            {
-              "physicalLocation": {
-                "artifactLocation": {
-                  "uri": "Condition/bundle_pt-gms-8849201.json :: cond-pt-gms-8849201-4"
-                }
-              }
-            }
-          ],
-          "properties": {
-            "resource_type": "Condition",
-            "resource_id": "bundle_pt-gms-8849201.json :: cond-pt-gms-8849201-4"
-          }
-        },
-        {
-          "ruleId": "LOINC-DRIFT-001",
-          "level": "warning",
-          "message": {
-            "text": "Observation/obs-pt-gms-8849201-7-2139 uses pulse-oximetry SpO2 LOINC '59408-5', which conflicts with SlainteFHIR's strict '2708-6' validator map."
-          },
-          "locations": [
-            {
-              "physicalLocation": {
-                "artifactLocation": {
-                  "uri": "Observation/bundle_pt-gms-8849201.json :: obs-pt-gms-8849201-7-2139"
-                }
-              }
-            }
-          ],
-          "properties": {
-            "resource_type": "Observation",
-            "resource_id": "bundle_pt-gms-8849201.json :: obs-pt-gms-8849201-7-2139"
-          }
-        },
-        {
-          "ruleId": "LOINC-DRIFT-001",
-          "level": "warning",
-          "message": {
-            "text": "Observation/obs-pt-gms-8849201-7-7014 uses pulse-oximetry SpO2 LOINC '59408-5', which conflicts with SlainteFHIR's strict '2708-6' validator map."
-          },
-          "locations": [
-            {
-              "physicalLocation": {
-                "artifactLocation": {
-                  "uri": "Observation/bundle_pt-gms-8849201.json :: obs-pt-gms-8849201-7-7014"
-                }
-              }
-            }
-          ],
-          "properties": {
-            "resource_type": "Observation",
-            "resource_id": "bundle_pt-gms-8849201.json :: obs-pt-gms-8849201-7-7014"
-          }
-        },
-        {
-          "ruleId": "LOINC-DRIFT-001",
-          "level": "warning",
-          "message": {
-            "text": "Observation/obs-pt-gms-8849201-7-3004 uses pulse-oximetry SpO2 LOINC '59408-5', which conflicts with SlainteFHIR's strict '2708-6' validator map."
-          },
-          "locations": [
-            {
-              "physicalLocation": {
-                "artifactLocation": {
-                  "uri": "Observation/bundle_pt-gms-8849201.json :: obs-pt-gms-8849201-7-3004"
-                }
-              }
-            }
-          ],
-          "properties": {
-            "resource_type": "Observation",
-            "resource_id": "bundle_pt-gms-8849201.json :: obs-pt-gms-8849201-7-3004"
           }
         }
       ]
